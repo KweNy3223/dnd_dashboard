@@ -1,27 +1,33 @@
-import React from 'react';
-import { Rnd } from 'react-rnd';
-import { Pin, PinOff, ChevronDown, ChevronUp, X, Sparkles, Plus, Trash2, Minus, FastForward } from 'lucide-react';
+import React, { useId } from 'react';
+import BoardModule from './BoardModule.jsx';
+import { Sparkles, Plus, Trash2, Minus, FastForward } from 'lucide-react';
+import ModuleHeaderActions from './ModuleHeaderActions.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { remainingRounds, setEffectDuration } from '../workspace/combat.mjs';
 
 export default function EffectTracker({ 
   onClose, 
   effects, 
   setEffects, 
+  round,
+  participants = [],
   isPinned, 
   setIsPinned, 
   isMinimized, 
   setIsMinimized, 
-  snapToGrid, 
+  snapToGrid,
+  front,
+  onActivate,
   layout, 
   setLayout 
 }) {
 
   const { t } = useTranslation();
+  const targetsId = useId();
 
   // --- ФУНКЦИИ УПРАВЛЕНИЯ СПИСКОМ ---
   const handleAddEffect = () => {
-    const newId = effects.length > 0 ? Math.max(...effects.map(e => e.id)) + 1 : 1;
-    setEffects([...effects, { id: newId, name: '', target: '', duration: 10 }]);
+    setEffects([...effects, setEffectDuration({ id: crypto.randomUUID(), name: '', target: '' }, 10, round)]);
   };
 
   const handleRemoveEffect = (id) => {
@@ -29,17 +35,15 @@ export default function EffectTracker({
   };
 
   const handleUpdateEffect = (id, field, value) => {
-    setEffects(effects.map(e => (e.id === id ? { ...e, [field]: value } : e)));
+    setEffects(effects.map(effect => {
+      if (effect.id !== id) return effect;
+      return field === 'duration' ? setEffectDuration(effect, value, round) : { ...effect, [field]: value };
+    }));
   };
 
   const changeDuration = (id, delta) => {
-    setEffects(effects.map(e => {
-      if (e.id === id) {
-        const newDuration = Math.max(0, Number(e.duration || 0) + delta);
-        return { ...e, duration: newDuration };
-      }
-      return e;
-    }));
+    const effect = effects.find(item => item.id === id);
+    handleUpdateEffect(id, 'duration', remainingRounds(effect, round) + delta);
   };
 
   // --- МАГИЧЕСКАЯ КНОПКА "СЛЕДУЮЩИЙ РАУНД" ---
@@ -52,54 +56,23 @@ export default function EffectTracker({
   };
 
   return (
-    <Rnd
-      className={isMinimized ? "module-card minimized" : "module-card"}
-      default={{ 
-        x: layout?.x || 200, 
-        y: layout?.y || 200, 
-        width: layout?.width || 380, 
-        height: layout?.height || 300 
-      }}
-      minWidth={320}
-      minHeight={200}
-      bounds="parent"
-      dragHandleClassName="tracker-header"
-      disableDragging={isPinned}
-      dragGrid={snapToGrid ? [50, 50] : [1, 1]}
-      onDragStop={(e, d) => {
-        if (setLayout) setLayout({ ...(layout || {}), x: d.x, y: d.y });
-      }}
-      onResizeStop={(e, direction, ref, delta, position) => {
-        if (setLayout) {
-          setLayout({
-            width: ref.style.width,
-            height: ref.style.height,
-            x: position.x,
-            y: position.y
-          });
-        }
-      }}
-    >
+    <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
       <div className="tracker-header">
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
           <Sparkles size={20} /> {t('modules.effects.title')}
         </h3>
-        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-          <button onClick={() => setIsPinned(!isPinned)}>
-            {isPinned ? <Pin size={18} /> : <PinOff size={18} />}
-          </button>
-          <button onClick={() => setIsMinimized(!isMinimized)}>
-            {isMinimized ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-          </button>
-          <button className="delete-btn" onClick={onClose} style={{ padding: '0 4px' }}>
-            <X size={18} />
-          </button>
-        </div>
+        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
+          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
       </div>
 
       {/* 2. ТЕЛО */}
-      <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)' }}>
+      <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)' }}>
+        <datalist id={targetsId}>
+          {[...new Set(participants.map(participant => participant.name).filter(Boolean))].map(name => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         
         {/* Заголовки столбцов */}
         <div style={{ display: 'flex', gap: '6px', padding: '0 8px 6px 8px', fontSize: '12px', color: 'var(--text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>
@@ -112,22 +85,24 @@ export default function EffectTracker({
         {/* Список эффектов */}
         <div className="tracker-list" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px', paddingRight: '4px' }}>
           {effects.map((e) => {
-            // Если раундов 0, активируем "тревожный" красный цвет
-            const isExpired = e.duration <= 0;
+            const duration = remainingRounds(e, round);
+            const isExpired = duration === 0;
             const borderColor = isExpired ? 'var(--accent-red)' : 'var(--border-color)';
 
             return (
-              <div key={e.id} style={{ display: 'flex', gap: '6px', alignItems: 'center', width: '100%' }}>
+              <div key={e.id} className="combat-effect">
+                <div className="combat-effect-fields">
                 
                 <input
                   type="text"
                   placeholder={t('modules.effects.namePlaceholder')}
-                  value={e.name}
+                  aria-label={t('modules.effects.effect')}
+                  value={e.name ?? ''}
                   onChange={(evt) => handleUpdateEffect(e.id, 'name', evt.target.value)}
                   style={{ 
                     flex: 2, minWidth: 0, padding: '8px', borderRadius: '4px', 
                     border: `1px solid ${borderColor}`, // Динамическая рамка
-                    background: 'var(--bg-input)', color: 'white', boxSizing: 'border-box',
+                    background: 'var(--bg-input)', color: 'var(--text-primary)', boxSizing: 'border-box',
                     transition: '0.3s'
                   }}
                 />
@@ -135,12 +110,14 @@ export default function EffectTracker({
                 <input
                   type="text"
                   placeholder={t('modules.effects.targetPlaceholder')}
-                  value={e.target}
+                  aria-label={t('modules.effects.target')}
+                  list={targetsId}
+                  value={e.target ?? ''}
                   onChange={(evt) => handleUpdateEffect(e.id, 'target', evt.target.value)}
                   style={{ 
                     flex: 2, minWidth: 0, padding: '8px', borderRadius: '4px', 
                     border: `1px solid ${borderColor}`, // Динамическая рамка
-                    background: 'var(--bg-input)', color: 'white', boxSizing: 'border-box',
+                    background: 'var(--bg-input)', color: 'var(--text-primary)', boxSizing: 'border-box',
                     transition: '0.3s'
                   }}
                 />
@@ -151,30 +128,37 @@ export default function EffectTracker({
                   borderRadius: '4px', border: `1px solid ${borderColor}`, padding: '2px',
                   transition: '0.3s'
                 }}>
-                  <button onClick={() => changeDuration(e.id, -1)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}>
+                  <button aria-label={t('combat.fewerRounds')} onClick={() => changeDuration(e.id, -1)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}>
                     <Minus size={14} />
                   </button>
                   
                   <input
                     type="number"
-                    value={e.duration}
+                    min="0" max="9999"
+                    aria-label={t('modules.effects.rounds')}
+                    value={e.duration === '' ? '' : duration}
                     onChange={(evt) => handleUpdateEffect(e.id, 'duration', evt.target.value)}
                     style={{ 
                       width: '30px', textAlign: 'center', background: 'transparent', border: 'none', 
-                      color: isExpired ? 'var(--accent-red)' : 'white', 
+                      color: isExpired ? 'var(--effect-expired-text)' : 'var(--text-primary)',
                       fontWeight: 'bold', padding: '4px 0', boxSizing: 'border-box' 
                     }}
                   />
                   
-                  <button onClick={() => changeDuration(e.id, 1)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}>
+                  <button aria-label={t('combat.moreRounds')} onClick={() => changeDuration(e.id, 1)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}>
                     <Plus size={14} />
                   </button>
                 </div>
                 
-                <button className="delete-btn" onClick={() => handleRemoveEffect(e.id)} style={{ padding: '6px', flexShrink: 0 }}>
+                <button className="delete-btn" aria-label={t('combat.removeEffect')} onClick={() => handleRemoveEffect(e.id)} style={{ padding: '6px', flexShrink: 0 }}>
                   <Trash2 size={16} />
                 </button>
-                
+                </div>
+                {(e.name || e.target) && (isExpired || round) && (
+                  <span className="combat-effect-status" aria-live="polite">
+                    {isExpired ? t('combat.expired') : t('combat.expires', { round: e.expiresAtRound ?? round + duration })}
+                  </span>
+                )}
               </div>
             );
           })}
@@ -186,7 +170,7 @@ export default function EffectTracker({
             <Plus size={16} /> {t('modules.effects.add')}
           </button>
           
-          <button 
+          {!round && <button
             className="sort-btn" 
             onClick={handleNextRound} 
             style={{ 
@@ -197,10 +181,10 @@ export default function EffectTracker({
             }}
           >
             <FastForward size={16} /> {t('modules.effects.nextRound')}
-          </button>
+          </button>}
         </div>
 
       </div>
-    </Rnd>
+    </BoardModule>
   );
 }

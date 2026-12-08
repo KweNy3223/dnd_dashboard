@@ -1,5 +1,11 @@
 {
   "modules": {
+    "actions": {
+      "pin": "Закрепить",
+      "unpin": "Открепить",
+      "collapse": "Свернуть",
+      "expand": "Развернуть"
+    },
     "initiative": {
       "title": "Инициатива",
       "name": "Имя",
@@ -41,7 +47,7 @@
       "namePlaceholder": "Напр. Сглаз",
       "targetPlaceholder": "Гоблин 1",
       "add": "Добавить",
-      "nextRound": "Раунд прошел"
+      "nextRound": "Следующий раунд"
     },
     "boss": {
       "title": "Босс",

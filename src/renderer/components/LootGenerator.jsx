@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Coins, 
@@ -36,56 +37,11 @@ export default function LootGenerator({ onSendToNotes }) {
   const [selectedType, setSelectedType] = useState('hoard');
   const [partyCount, setPartyCount] = useState(4);
 
-  const [currentLoot, setCurrentLoot] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_loot');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.tierLabel_en && parsed.typeLabel_en) {
-          return parsed;
-        }
-      }
-      return generateRandomLoot('tier1', 'hoard', { language });
-    } catch {
-      return generateRandomLoot('tier1', 'hoard', { language });
-    }
-  });
+  const [currentLoot, setCurrentLoot] = useActiveMaterial('loots', () => generateRandomLoot('tier1', 'hoard', { language }));
 
-  const [savedLoots, setSavedLoots] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_loots');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedLoots, setSavedLoots] = useWorkspaceEntry('materials', 'loots');
 
   const [copied, setCopied] = useState(false);
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentLoot || !currentLoot.tierLabel_en || !currentLoot.typeLabel_en) {
-      setCurrentLoot(generateRandomLoot(selectedTier, selectedType, { language }));
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentLoot) {
-      try {
-        localStorage.setItem('dnd_active_loot', JSON.stringify(currentLoot));
-      } catch (e) {
-        console.warn('Не удалось закешировать активный лут', e);
-      }
-    }
-  }, [currentLoot]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_loots', JSON.stringify(savedLoots));
-    } catch (e) {
-      console.warn('Не удалось сохранить список лута', e);
-    }
-  }, [savedLoots]);
 
   const handleGenerate = (forceRandom = false) => {
     if (forceRandom) {
@@ -334,11 +290,12 @@ export default function LootGenerator({ onSendToNotes }) {
                 </button>
                 <button 
                   type="button" 
-                  className="trials-btn secondary icon-btn"
+                  className="trials-btn secondary generator-send"
                   onClick={handleSendLootToNotes}
                   title={isEn ? 'Send treasure details to DM Notes' : 'Отправить сокровища в Заметки на Стол'}
                 >
                   <FileText size={17} />
+                  {t('search.sendNotes')}
                 </button>
                 <button 
                   type="button" 

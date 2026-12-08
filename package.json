@@ -1,6 +1,6 @@
 {
   "name": "dnd_dashboard",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "All-in-one desktop assistant for D&D 5e Dungeon Masters featuring interactive trials, procedural generators, audio synthesis, and DM table tools",
   "author": "KweNy",
   "license": "MIT",
@@ -18,9 +18,9 @@
     "minigames",
     "procedural-audio"
   ],
-  "main": "src/main/index.js",
+  "main": "out/main/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test scripts/*.test.mjs",
     "start": "electron-vite dev",
     "build:win": "electron-vite build && electron-builder --win",
     "build": "electron-vite build"
@@ -30,15 +30,18 @@
     "productName": "DnD Dashboard",
     "asar": true,
     "files": [
-      "**/*"
+      "out/main/**",
+      "package.json",
+      "!**/node_modules/**"
     ],
     "extraResources": [
       {
-        "from": "out/",
-        "to": "out/",
-        "filter": [
-          "**/*"
-        ]
+        "from": "out/renderer",
+        "to": "out/renderer"
+      },
+      {
+        "from": "out/preload",
+        "to": "out/preload"
       },
       {
         "from": "resources/",

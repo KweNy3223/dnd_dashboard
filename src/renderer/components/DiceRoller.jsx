@@ -1,127 +1,47 @@
 import React, { useState } from 'react';
-import { Rnd } from 'react-rnd';
-import { Pin, PinOff, ChevronDown, ChevronUp, X, Dices } from 'lucide-react';
+import BoardModule from './BoardModule.jsx';
+import { Dices } from 'lucide-react';
+import ModuleHeaderActions from './ModuleHeaderActions.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { diceResult } from '../workspace/dice.mjs';
 
-export default function DiceRoller({ onClose, history, setHistory, isPinned, setIsPinned, isMinimized, setIsMinimized, snapToGrid, layout, setLayout }) {
+export default function DiceRoller({ onClose, history, setHistory, latestRoll, recordRoll, isPinned, setIsPinned, isMinimized, setIsMinimized, snapToGrid, front, onActivate, layout, setLayout }) {
 
     const { t } = useTranslation();
     const [quantity, setQuantity] = useState(1);
     const [modifier, setModifier] = useState(0);
     
-    // Память для "Крупного экрана"
-    const [latestRoll, setLatestRoll] = useState(null); 
-
-    const rollDice = (sides) => {
-        let sum = 0;
-        let individualRolls = [];
-        
-        // Бросаем кубик нужное количество раз
-        for (let i = 0; i < quantity; i++) {
-        const roll = Math.floor(Math.random() * sides) + 1;
-        sum += roll;
-        individualRolls.push(roll);
-        }
-
-        const total = sum + modifier;
-        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-        // Собираем красивую строку математики
-        let baseStr = `${quantity}d${sides}`;
-        if (modifier !== 0) {
-        baseStr += modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`;
-        }
-        
-        const detailsStr = `(${individualRolls.join(', ')})`;
-        let fullText = `${baseStr} = ${detailsStr}`;
-        if (modifier !== 0) {
-        fullText += modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`;
-        }
-        fullText += ` = ${total}`;
-
-        // Обновляем большой экран (с проверкой на 1 и 20 для d20)
-        setLatestRoll({
-        total: total,
-        dice: `d${sides}`,
-        details: fullText,
-        isCrit: sides === 20 && quantity === 1 && sum === 20,
-        isFail: sides === 20 && quantity === 1 && sum === 1
-        });
-
-        // Сохраняем в глобальную историю
-        const newHistoryItem = { id: Date.now(), text: fullText, time: time };
-        setHistory([newHistoryItem, ...history]);
-    };
+    const rollDice = sides => recordRoll(diceResult(sides, quantity, modifier));
 
     return (
-        <Rnd
-            className={isMinimized ? "module-card minimized" : "module-card"}
-            default={{ 
-                x: layout?.x || 50, 
-                y: layout?.y || 50, 
-                width: layout?.width || 320, 
-                height: layout?.height || 400 
-            }}
-            minWidth={250}
-            minHeight={150}
-            bounds="parent"
-            dragHandleClassName="tracker-header"
-            disableDragging={isPinned}
-            dragGrid={snapToGrid ? [50, 50] : [1, 1]}
-            /* 2. Запоминаем позицию после перетаскивания */
-            onDragStop={(e, d) => {
-                if (setLayout) {
-                setLayout({ ...(layout || {}), x: d.x, y: d.y });
-                }
-            }}
-            
-            /* 3. Запоминаем размер и позицию после растягивания окна */
-            onResizeStop={(e, direction, ref, delta, position) => {
-                if (setLayout) {
-                setLayout({
-                    width: ref.style.width,
-                    height: ref.style.height,
-                    x: position.x,
-                    y: position.y
-                });
-                }
-            }}
-        >
+        <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
         {/* 1. ШАПКА */}
         <div className="tracker-header">
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
                 <Dices size={20} /> {t('modules.dice.title')}
             </h3>
             
-            {/* Вот эта невидимая коробка сгруппирует кнопки вместе */}
-            <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                <button onClick={() => setIsPinned(!isPinned)}>
-                    {isPinned ? <Pin size={18} /> : <PinOff size={18} />}
-                </button>
-                <button onClick={() => setIsMinimized(!isMinimized)}>
-                    {isMinimized ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-                </button>
-                <button className="delete-btn" onClick={onClose} style={{ padding: '0 4px' }}>
-                    <X size={18} />
-                </button>
-            </div>
+            <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
+              setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
         </div>
 
         {/* 2. ТЕЛО */}
-        <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`}>
-            <div className="tracker-body-inner" style={{ gap: '15px' }}>
+        <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined}>
+            <div className="tracker-body-inner" style={{ gap: '8px', overflowY: 'auto' }}>
             
             {/* ОГРОМНЫЙ ЭКРАН РЕЗУЛЬТАТА С ВОДЯНЫМ ЗНАКОМ */}
             <div style={{
                 backgroundColor: 'var(--bg-app)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
-                padding: '20px',
+                padding: '8px 12px',
                 textAlign: 'center',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '5px',
-                minHeight: '120px',
+                minHeight: '112px',
+                boxSizing: 'border-box',
+                flexShrink: 0,
                 justifyContent: 'center',
                 position: 'relative', 
                 overflow: 'hidden'    
@@ -164,7 +84,7 @@ export default function DiceRoller({ onClose, history, setHistory, isPinned, set
                         {t('modules.dice.result', { dice: latestRoll.dice })}
                     </div>
                     <div style={{ 
-                        fontSize: '56px', 
+                        fontSize: '52px',
                         fontWeight: 'bold', 
                         lineHeight: '1',
                         color: latestRoll.isCrit ? 'var(--accent-gold)' : latestRoll.isFail ? 'var(--accent-red)' : 'var(--text-title)',
@@ -189,7 +109,7 @@ export default function DiceRoller({ onClose, history, setHistory, isPinned, set
             </div>
 
             {/* НАСТРОЙКА КОЛИЧЕСТВА И МОДИФИКАТОРА */}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexShrink: 0 }}>
                 <div className="tracker-row" style={{ margin: 0, gridTemplateColumns: '1fr', textAlign: 'center', flex: 1 }}>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t('modules.dice.quantity')}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'center' }}>
@@ -210,7 +130,7 @@ export default function DiceRoller({ onClose, history, setHistory, isPinned, set
             </div>
 
             {/* ПАНЕЛЬ КНОПОК (КУБИКИ) */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
                 {[4, 6, 8, 10, 12, 20, 100].map((dice) => (
                 <button 
                     key={dice} 
@@ -224,7 +144,7 @@ export default function DiceRoller({ onClose, history, setHistory, isPinned, set
             </div>
 
             {/* ИСТОРИЯ БРОСКОВ */}
-            <div className="tracker-list" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
+            <div className="tracker-list" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '6px', minHeight: history.length ? '24px' : 0 }}>
                 {history.map((roll) => (
                 <div key={roll.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 8px', fontSize: '13px' }}>
                     <span style={{ color: 'var(--text-primary)' }}>{roll.text}</span>
@@ -233,12 +153,12 @@ export default function DiceRoller({ onClose, history, setHistory, isPinned, set
                 ))}
             </div>
 
-            <div className="tracker-footer">
-                <button className="sort-btn" onClick={() => setHistory([])}>{t('modules.dice.clearHistory')}</button>
+            <div className="tracker-footer" style={{ flexShrink: 0 }}>
+                <button className="sort-btn" style={{ marginTop: 0 }} onClick={() => setHistory([])}>{t('modules.dice.clearHistory')}</button>
             </div>
 
             </div>
         </div>
-        </Rnd>
+        </BoardModule>
     );
 }

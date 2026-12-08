@@ -126,7 +126,7 @@ export class RunesGame {
     this.container.innerHTML = `
       <div class="stage-container runes-stage">
         <div class="stage-header">
-          <h2 class="stage-title">${isEn ? '🔮 Arcane Runes: Conduits of Power' : '🔮 Магические руны: Арканная Цепь'}</h2>
+          <h2 class="stage-title">${isEn ? 'Conduits of Power' : 'Арканная цепь'}</h2>
           <p class="stage-subtitle">${isEn ? 'Rotate ward rings, aligning golden conduits with mana beams from the core to empower elemental altars.' : 'Вращайте кольца печати, совмещая золотые желоба со светящимися лучами из ядра, чтобы замкнуть стихийные алтари.'}</p>
         </div>
 
@@ -942,6 +942,21 @@ export class RunesGame {
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
+
+    // Eight engraved sector divisions line up with the playable ring positions.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = '#676477';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let tick = 0; tick < 64; tick++) {
+      const angle = tick * Math.PI / 32;
+      const radius = size * (tick % 8 === 0 ? 0.464 : 0.45);
+      ctx.moveTo(Math.cos(angle) * size * 0.442, Math.sin(angle) * size * 0.442);
+      ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+    }
+    ctx.stroke();
+    ctx.restore();
 
     // Тонкие кардинальные засечки 0°, 90°, 180°, 270°
     ctx.strokeStyle = 'rgba(212, 175, 55, 0.15)';

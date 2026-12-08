@@ -115,7 +115,7 @@ npm run build
 npm run build:win
 ```
 
-После `npm run build:win` в папке `dist/` появится установщик вида `DnD Dashboard Setup 2.0.0.exe` — его можно запускать без установленного Node.js.
+После `npm run build:win` в папке `dist/` появится установщик `DnD Dashboard Setup 2.2.0.exe`. Готовый установщик также доступен в [релизах GitHub](https://github.com/KweNy3223/dnd_dashboard/releases).
 
 ---
 

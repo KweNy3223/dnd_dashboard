@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
@@ -67,64 +68,11 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
   const [selectedOccupation, setSelectedOccupation] = useState('any');
 
   // Текущий NPC (сохраняется в памяти)
-  const [currentNPC, setCurrentNPC] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_npc');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.fullName_en && parsed.voice?.pitch_en && parsed.secret_en) {
-          return parsed;
-        }
-      }
-      return generateRandomNPC({ language });
-    } catch {
-      return generateRandomNPC({ language });
-    }
-  });
+  const [currentNPC, setCurrentNPC] = useActiveMaterial('npcs', () => generateRandomNPC({ language }));
 
-  // Если у закэшированного NPC отсутствуют локализованные поля, обновляем их
-  useEffect(() => {
-    if (!currentNPC || !currentNPC.fullName_en || !currentNPC.voice?.pitch_en || !currentNPC.secret_en) {
-      const updated = generateRandomNPC({
-        race: currentNPC?.raceId || selectedRace,
-        gender: currentNPC?.genderKey || selectedGender,
-        occupation: selectedOccupation,
-        language
-      });
-      setCurrentNPC(updated);
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentNPC) {
-      try {
-        localStorage.setItem('dnd_active_npc', JSON.stringify(currentNPC));
-      } catch (e) {
-        console.warn('Не удалось закешировать активного NPC', e);
-      }
-    }
-  }, [currentNPC]);
-
-  // Сохраненные NPC (из localStorage)
-  const [savedNPCs, setSavedNPCs] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_npcs');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedNPCs, setSavedNPCs] = useWorkspaceEntry('materials', 'npcs');
 
   const [copied, setCopied] = useState(false);
-
-  // Синхронизация сохраненных с localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_npcs', JSON.stringify(savedNPCs));
-    } catch (e) {
-      console.warn('Не удалось сохранить NPC в localStorage', e);
-    }
-  }, [savedNPCs]);
 
   // Генерация нового NPC с учётом фильтров
   const handleGenerate = (forceRandom = false) => {
@@ -526,11 +474,11 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
                 </button>
                 <button 
                   type="button" 
-                  className="trials-btn icon-btn"
+                  className="trials-btn generator-send"
                   onClick={handleSendNpcToNotes}
                   title={isEn ? 'Send NPC to DM Notes' : 'Отправить описание NPC в Заметки на Стол Мастера'}
                 >
-                  <FileText size={18} />
+                  <FileText size={18} /> {t('search.sendNotes')}
                 </button>
                 <button 
                   type="button" 
@@ -713,11 +661,11 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
       </div>
 
       <div style={{ display: activeGenerator === 'tavern' ? 'block' : 'none' }}>
-        <TavernGenerator />
+        <TavernGenerator onSendToNotes={onSendToNotes} />
       </div>
 
       <div style={{ display: activeGenerator === 'shops' ? 'block' : 'none' }}>
-        <ShopGenerator onOpenInNpc={handleOpenMerchantInNpc} />
+        <ShopGenerator onOpenInNpc={handleOpenMerchantInNpc} onSendToNotes={onSendToNotes} />
       </div>
 
       <div style={{ display: activeGenerator === 'quests' ? 'block' : 'none' }}>

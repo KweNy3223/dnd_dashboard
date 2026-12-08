@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Swords, 
@@ -35,62 +36,11 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
   const [partySize, setPartySize] = useState(4);
   const [partyLevel, setPartyLevel] = useState(3);
 
-  const [currentEncounter, setCurrentEncounter] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_encounter');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.title_en && parsed.biomeLabel_en) {
-          return parsed;
-        }
-      }
-      return generateRandomEncounter('any', 'any', 4, 3, { language });
-    } catch {
-      return generateRandomEncounter('any', 'any', 4, 3, { language });
-    }
-  });
+  const [currentEncounter, setCurrentEncounter] = useActiveMaterial('encounters', () => generateRandomEncounter('any', 'any', 4, 3, { language }));
 
-  const [savedEncounters, setSavedEncounters] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_encounters');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedEncounters, setSavedEncounters] = useWorkspaceEntry('materials', 'encounters');
 
   const [copied, setCopied] = useState(false);
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentEncounter || !currentEncounter.title_en || !currentEncounter.biomeLabel_en) {
-      setCurrentEncounter(generateRandomEncounter(
-        selectedType, 
-        selectedBiome, 
-        Number(partySize), 
-        Number(partyLevel), 
-        { language }
-      ));
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentEncounter) {
-      try {
-        localStorage.setItem('dnd_active_encounter', JSON.stringify(currentEncounter));
-      } catch (e) {
-        console.warn('Не удалось закешировать активный энкаунтер', e);
-      }
-    }
-  }, [currentEncounter]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_encounters', JSON.stringify(savedEncounters));
-    } catch (e) {
-      console.warn('Не удалось сохранить список энкаунтеров', e);
-    }
-  }, [savedEncounters]);
 
   const handleGenerate = (forceRandom = false) => {
     const type = forceRandom ? 'any' : selectedType;
@@ -483,20 +433,21 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                 {currentEncounter.type === 'combat' && (
                   <button 
                     type="button" 
-                    className="trials-btn secondary icon-btn"
+                    className="trials-btn secondary generator-send"
                     onClick={handleSendRosterToInitiative}
                     title={isEn ? 'Send enemy roster to Table Initiative' : 'Отправить врагов в трекер Инициативы на Стол'}
                   >
-                    <Swords size={17} color="var(--accent-red)" />
+                    <Swords size={17} color="var(--accent-red)" /> {t('search.sendCombat')}
                   </button>
                 )}
                 <button 
                   type="button" 
-                  className="trials-btn secondary icon-btn"
+                  className="trials-btn secondary generator-send"
                   onClick={handleSendEncounterToNotes}
                   title={isEn ? 'Send encounter description to DM Notes' : 'Отправить описание энкаунтера в Заметки на Стол'}
                 >
                   <FileText size={17} />
+                  {t('search.sendNotes')}
                 </button>
                 <button 
                   type="button" 

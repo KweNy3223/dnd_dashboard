@@ -11,12 +11,13 @@ import {
   Sparkles,
   Shield,
   Moon,
-  Sun
+  Sun,
+  Search
 } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import logoSvg from '../assets/logo.svg';
 
-export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme }) {
+export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme, onSearch }) {
   const location = useLocation();
   const { t } = useTranslation();
 
@@ -29,7 +30,7 @@ export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme })
       />
 
       {/* Выдвижная панель меню слева */}
-      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`}>
+      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`} inert={!isOpen || undefined}>
         <div className="sidebar-header">
           <div className="sidebar-brand">
             <img src={logoSvg} alt="logo" style={{ width: '22px', height: '22px' }} />
@@ -50,6 +51,11 @@ export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme })
 
         <nav className="sidebar-nav">
           <div className="sidebar-section-label">{t('sidebar.main')}</div>
+
+          <button type="button" className="sidebar-link sidebar-search" onClick={onSearch}>
+            <Search size={19} className="sidebar-icon" />
+            <span>{t('shortcuts.actions.search')}</span>
+          </button>
 
           <NavLink 
             to="/" 
@@ -116,6 +122,10 @@ export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme })
           >
             <Settings size={19} className="sidebar-icon" />
             <span>{t('sidebar.settings')}</span>
+          </NavLink>
+          <NavLink to="/campaigns" className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`} onClick={onClose}>
+            <BookOpen size={19} className="sidebar-icon" />
+            <span>{t('nav.campaigns')}</span>
           </NavLink>
         </nav>
 

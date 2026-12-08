@@ -1,3 +1,4 @@
+import { instrumentColors } from '../instrumentColors.js';
 /**
  * Модуль мини-игры: Обезвреживание ловушки (Trap Disarming) v2.2
  * Высокая сложность, точная физика и исправление всех багов:
@@ -109,6 +110,8 @@ export const TRAP_CONFIGS = {
     guide3Desc_en: 'High pressure tears syringe; 100% pressure detonates!'
   }
 };
+
+const GAUGE_INSET = 32;
 
 export class TrapGame {
   constructor(container, app) {
@@ -345,7 +348,7 @@ export class TrapGame {
     this.container.innerHTML = `
       <div class="stage-container trap-stage">
         <div class="stage-header">
-          <h2 class="stage-title">${cfg.icon} ${name}</h2>
+          <h2 class="stage-title">${name}</h2>
           <p class="stage-subtitle" id="trapStageSubtitle">${subtitle}</p>
         </div>
 
@@ -363,12 +366,12 @@ export class TrapGame {
 
           <!-- Центральный игровой холст -->
           <div class="trap-canvas-wrapper">
-            <canvas id="trapCanvas" class="game-canvas"></canvas>
+            <canvas id="trapCanvas" class="game-canvas" data-trap="${this.trapType}"></canvas>
 
             <!-- Кнопки действия -->
             <div class="trap-controls-row">
               <button type="button" class="btn fantasy-btn primary trap-action-btn" id="btnTrapAction">
-                <span id="trapActionIcon">${cfg.actionBtnIcon}</span>
+                <span id="trapActionIcon" aria-hidden="true">${cfg.icon}</span>
                 <span id="trapActionText">${actionBtnText}</span>
               </button>
 
@@ -469,7 +472,8 @@ export class TrapGame {
   onPointerMove(e) {
     if (!this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const localX = (e.clientX - rect.left - this.canvas.clientLeft) * this.logicalWidth / this.canvas.clientWidth;
+    const x = Math.max(0, Math.min(1, (localX - GAUGE_INSET) / (this.logicalWidth - 2 * GAUGE_INSET)));
 
     if (this.trapType === 'tripwire' && this.tripwire.subStage === 'SEAR_LOCK') {
       this.tripwire.searCurrentX = x;
@@ -1010,7 +1014,7 @@ export class TrapGame {
       ctx.translate(sx, sy);
     }
 
-    this.drawChassis(ctx, w, h);
+    if (this.trapType !== 'tripwire') this.drawChassis(ctx, w, h);
 
     if (this.trapType === 'tripwire') {
       this.drawTripwireMechanism(ctx, w, h);
@@ -1043,8 +1047,16 @@ export class TrapGame {
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, w - 6, h - 6);
 
-    ctx.strokeStyle = '#d4af37';
+    // A recessed iron faceplate with fine machining marks.
+    ctx.strokeStyle = 'rgba(190, 202, 200, 0.045)';
     ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let y = 18.5; y < h - 18; y += 6) {
+      ctx.moveTo(12, y);
+      ctx.lineTo(w - 12, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#7b8078';
     ctx.strokeRect(7, 7, w - 14, h - 14);
 
     const rivets = [
@@ -1057,6 +1069,10 @@ export class TrapGame {
       ctx.fillStyle = '#6b7280';
       ctx.fill();
       ctx.strokeStyle = '#1f2937';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(rx - 2, ry + 1);
+      ctx.lineTo(rx + 2, ry - 1);
       ctx.stroke();
     });
   }
@@ -1104,115 +1120,59 @@ export class TrapGame {
 
   // --- МЕХАНИЗМ 1: РАСТЯЖКА ---
   drawTripwireMechanism(ctx, w, h) {
-    const isLockPhase = this.tripwire.subStage === 'SEAR_LOCK';
+    const colors = instrumentColors(this.canvas);
+    const state = this.tripwire;
+    const first = state.subStage === 'SEAR_LOCK';
+    const en = this.isEn();
+    const left = GAUGE_INSET;
+    const width = w - left * 2;
+    const halfSlot = state.searTargetWidth / 2;
 
-    ctx.fillStyle = '#333846';
-    ctx.fillRect(20, 40, 40, h - 80);
-    ctx.strokeStyle = '#4b5563';
-    ctx.strokeRect(20, 40, 40, h - 80);
-
-    ctx.beginPath();
-    ctx.moveTo(60, h / 2 - 20);
-    ctx.lineTo(110, h / 2);
-    ctx.lineTo(60, h / 2 + 20);
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    if (isLockPhase) {
-      const trackX = 140;
-      const trackW = w - 240;
-      const trackY = h / 2;
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.fillRect(trackX, trackY - 24, trackW, 48);
-      ctx.strokeStyle = '#4b5563';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(trackX, trackY - 24, trackW, 48);
-
-      const targetCenter = trackX + this.tripwire.searTargetX * trackW;
-      const targetW = this.tripwire.searTargetWidth * trackW;
-      const targetLeft = targetCenter - targetW / 2;
-
-      const isAligned = this.tripwire.searAligned;
-
-      ctx.fillStyle = isAligned ? 'rgba(34, 197, 94, 0.45)' : 'rgba(59, 130, 246, 0.28)';
-      ctx.fillRect(targetLeft, trackY - 22, targetW, 44);
-      ctx.strokeStyle = isAligned ? '#4ade80' : '#60a5fa';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(targetLeft, trackY - 22, targetW, 44);
-
-      ctx.font = '11px "Segoe UI", sans-serif';
-      ctx.fillStyle = isAligned ? '#4ade80' : '#93c5fd';
-      ctx.textAlign = 'center';
-      const isEn = this.isEn();
-      ctx.fillText(isAligned ? (isEn ? 'PRESS SPACE / CLICK!' : 'ЖМИТЕ ПРОБЕЛ / КЛИК!') : (isEn ? 'SEAR SLOT' : 'ЩЕЛЬ ШЕПТАЛА'), targetCenter, trackY - 28);
-
-      const pinX = trackX + this.tripwire.searCurrentX * trackW;
+    const drawGauge = (y, label, active, value, low, high, done) => {
+      const aligned = value >= low && value <= high;
       ctx.save();
-      ctx.translate(pinX, trackY);
-
-      ctx.beginPath();
-      ctx.moveTo(-6, -30);
-      ctx.lineTo(6, -30);
-      ctx.lineTo(2, 20);
-      ctx.lineTo(-2, 20);
-      ctx.closePath();
-      ctx.fillStyle = isAligned ? '#4ade80' : '#f3f4f6';
-      ctx.fill();
-      ctx.strokeStyle = isAligned ? '#22c55e' : '#9ca3af';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, -36, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = isAligned ? '#4ade80' : '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-
-    } else {
-      const wireY = h / 2;
-      const isSevered = this.tripwire.wireSevered;
-
-      if (!isSevered) {
+      ctx.font = '600 16px "Segoe UI", sans-serif';
+      ctx.fillStyle = active ? colors.text : colors.muted;
+      ctx.fillText(label, left, y);
+      ctx.font = '13px "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = done ? colors.ready : colors.muted;
+      const status = done ? (en ? 'Complete' : 'Готово') : active
+        ? (aligned ? (en ? 'In range' : 'В зоне') : (en ? 'In progress' : 'В процессе'))
+        : (en ? 'Waiting' : 'Ожидание');
+      ctx.fillText(status, w - left, y);
+      const top = y + 15;
+      ctx.fillStyle = colors.recess;
+      ctx.fillRect(left, top, width, 28);
+      ctx.strokeStyle = colors.edge;
+      ctx.strokeRect(left, top, width, 28);
+      if (active) {
+        const zone = aligned || !first ? colors.ready : colors.target;
+        ctx.fillStyle = zone;
+        ctx.globalAlpha = 0.24;
+        ctx.fillRect(left + low * width, top, (high - low) * width, 28);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = zone;
+        ctx.strokeRect(left + low * width, top, (high - low) * width, 28);
+        const x = left + value * width;
+        ctx.fillStyle = colors.text;
+        ctx.fillRect(x - 1, top, 2, 28);
         ctx.beginPath();
-        ctx.moveTo(60, wireY);
-        const waveAmp = (this.tripwire.tension / 100) * 10;
-        const cpY = wireY + Math.sin(this.animTime * 14) * waveAmp;
-        ctx.quadraticCurveTo(w / 2, cpY, w - 40, wireY);
-
-        const inSafe = this.tripwire.tension >= this.tripwire.tensionSafeMin && this.tripwire.tension <= this.tripwire.tensionSafeMax;
-        ctx.strokeStyle = inSafe ? '#4ade80' : '#ed4245';
-        ctx.lineWidth = inSafe ? 3.5 : 2;
-        ctx.stroke();
-
-        ctx.font = '12px "Segoe UI", sans-serif';
-        ctx.fillStyle = inSafe ? '#4ade80' : '#f59e0b';
-        ctx.textAlign = 'center';
-        const isEn = this.isEn();
-        ctx.fillText(inSafe ? (isEn ? '✂️ READY TO SNIP! (CLICK / SPACE)' : '✂️ МОМЕНТ ДЛЯ СРЕЗА! (КЛИК / ПРОБЕЛ)') : (isEn ? '⚠️ HIGH TENSION (WAIT FOR SLACK)' : '⚠️ НАТЯЖЕНИЕ ВЫСОКОЕ (ЖДИТЕ СЛАБИНЫ)'), w / 2, wireY - 26);
-
-        ctx.save();
-        ctx.translate(w / 2, wireY);
-        ctx.beginPath();
-        ctx.moveTo(-12, -18);
-        ctx.lineTo(0, -4);
-        ctx.lineTo(12, -18);
-        ctx.strokeStyle = inSafe ? '#4ade80' : '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(60, wireY);
-        ctx.lineTo(w / 2 - 20, wireY + 25);
-        ctx.moveTo(w - 40, wireY);
-        ctx.lineTo(w / 2 + 20, wireY + 25);
-        ctx.strokeStyle = '#9ca3af';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.moveTo(x - 5, top - 7);
+        ctx.lineTo(x + 5, top - 7);
+        ctx.lineTo(x, top);
+        ctx.fill();
+      } else if (done) {
+        ctx.fillStyle = colors.ready;
+        ctx.fillRect(left, top + 12, width, 3);
       }
-    }
+      ctx.restore();
+    };
+
+    drawGauge(h * 0.32, en ? 'Pin position' : 'Положение штифта', first,
+      state.searCurrentX, state.searTargetX - halfSlot, state.searTargetX + halfSlot, !first);
+    drawGauge(h * 0.67, en ? 'Wire tension' : 'Натяжение струны', !first && !state.wireSevered,
+      state.tension / 100, state.tensionSafeMin / 100, state.tensionSafeMax / 100, state.wireSevered);
   }
 
   // --- МЕХАНИЗМ 2: ШЕСТЕРНИ ---

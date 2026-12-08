@@ -1,0 +1,239 @@
+/* The five player workstations share typography and controls. Each keeps its
+   own instrument, readouts, and material palette inside the stage. */
+.trials-container .trials-canvas-stage {
+  max-width: 1080px;
+}
+
+.trials-canvas-stage .stage-container {
+  --instrument: #d7b078;
+  --rule: color-mix(in srgb, var(--instrument) 22%, var(--border-color));
+  box-sizing: border-box;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px #0002;
+  background: color-mix(in srgb, var(--bg-module) 95%, var(--instrument));
+}
+
+.trials-canvas-stage .trap-stage { --instrument: #b7c8be; }
+.trials-canvas-stage .pickpocket-stage { --instrument: #d6aa8e; }
+.trials-canvas-stage .runes-stage { --instrument: #bdb1df; }
+.trials-canvas-stage .alchemy-stage { --instrument: #b1c8a9; }
+
+.trials-canvas-stage .stage-header {
+  text-align: left;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.trials-canvas-stage .stage-title,
+.trials-canvas-stage .recipe-title {
+  font: 600 clamp(22px, 2.2vw, 32px)/1.15 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.025em;
+}
+.trials-canvas-stage .stage-subtitle {
+  margin-top: 6px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.trials-canvas-stage .game-canvas {
+  border-color: var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px #0003;
+}
+.trials-canvas-stage .fantasy-btn.primary {
+  background: var(--instrument);
+  color: #242323;
+  border-color: transparent;
+  border-radius: 4px;
+}
+.trials-canvas-stage .fantasy-btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--instrument), white 15%);
+}
+.trials-canvas-stage .fantasy-btn.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--instrument), black 12%);
+}
+.trials-canvas-stage :is(button, select):focus-visible {
+  outline: 2px solid var(--text-title);
+  outline-offset: 2px;
+}
+.trials-canvas-stage .lock-controls-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.trials-canvas-stage .guide-pill {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 5px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.trials-canvas-stage .guide-key {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-title);
+  font: 650 12px/1.35 'Segoe UI', sans-serif;
+}
+.trials-canvas-stage .lockpick-stage .guide-key {
+  padding: 3px 7px;
+  background: var(--bg-app);
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+}
+.trials-canvas-stage .turn-pedal { margin-top: 16px; }
+.trials-canvas-stage .turn-pedal button { width: 100%; }
+
+.trials-canvas-stage .trap-status-hud,
+.trials-canvas-stage .npc-awareness-card,
+.trials-canvas-stage .runes-controls-panel {
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 4px;
+}
+.trials-canvas-stage .trap-hud-row {
+  display: grid;
+  gap: 6px;
+}
+.trials-canvas-stage .trap-hud-badge,
+.trials-canvas-stage .awareness-status {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.trials-canvas-stage .trap-progress-track,
+.trials-canvas-stage .thermometer-track { border-radius: 2px; }
+.trials-canvas-stage .trap-progress-track::after,
+.trials-canvas-stage .thermometer-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #17181d55 calc(10% - 1px) 10%);
+}
+.trials-canvas-stage .pickpocket-canvas-wrapper {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.trials-canvas-stage .extraction-progress-overlay {
+  position: static;
+  transform: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 482px;
+  background: var(--bg-app);
+  border-radius: 0 0 4px 4px;
+  padding: 8px 12px;
+}
+.trials-canvas-stage .progress-label-row { color: var(--text-title); }
+.trials-canvas-stage .runes-controls-panel { border-top: 3px solid var(--instrument); }
+.trials-canvas-stage .ring-btn.active {
+  box-shadow: inset 0 -3px var(--instrument);
+  color: var(--text-title);
+  border-color: var(--rule);
+  background: var(--bg-hover);
+}
+.trials-canvas-stage .anchor-status-item { border-radius: 3px; }
+.trials-canvas-stage .alchemy-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.trials-canvas-stage .alchemy-layout {
+  grid-template-columns: minmax(205px, 1.25fr) auto minmax(150px, .9fr);
+}
+.trials-canvas-stage .alchemy-recipe-panel,
+.trials-canvas-stage .alchemy-shelf-panel {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+.trials-canvas-stage .recipe-title { font-size: 20px; }
+.trials-canvas-stage .recipe-step-item.active {
+  background: var(--bg-hover);
+  border-left-color: var(--initiative-hp-text);
+}
+.trials-canvas-stage .potion-effect-card,
+.trials-canvas-stage .alchemy-mistakes-counter { background: var(--bg-module); }
+.trials-canvas-stage .reagent-btn { justify-content: flex-start; text-align: left; }
+.trials-canvas-stage .thermometer-hud { box-sizing: border-box; }
+.trials-canvas-stage .brew-instrument {
+  position: relative;
+  max-width: 100%;
+}
+.trials-canvas-stage .brew-temperature {
+  position: absolute;
+  top: 57%;
+  inset-inline: 0;
+  text-align: center;
+  font: 600 20px/1.2 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-title);
+  pointer-events: none;
+}
+.trials-canvas-stage #alchemyCanvas,
+.trials-canvas-stage #trapCanvas[data-trap="tripwire"] {
+  display: block;
+  background: var(--bg-module);
+  border-color: var(--border-color);
+  box-shadow: none;
+}
+
+@media (min-width: 940px) {
+  .trials-canvas-stage .lockpick-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+    grid-template-areas: 'lock title' 'lock guide' 'lock pedal';
+    column-gap: clamp(20px, 3vw, 48px);
+    align-content: center;
+  }
+  .lockpick-stage .canvas-wrapper { grid-area: lock; align-self: center; }
+  .lockpick-stage .stage-header { grid-area: title; align-self: end; }
+  .lockpick-stage .lock-controls-guide { grid-area: guide; align-self: center; grid-template-columns: 1fr; }
+  .lockpick-stage .turn-pedal { grid-area: pedal; align-self: start; }
+  .trials-canvas-stage .trap-layout,
+  .trials-canvas-stage .pickpocket-layout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px 24px;
+    align-items: start;
+    max-width: none;
+  }
+  .trap-stage .trap-canvas-wrapper,
+  .pickpocket-stage .pickpocket-canvas-wrapper { grid-column: 1; grid-row: 1 / 3; }
+  .trap-stage .trap-status-hud,
+  .pickpocket-stage .npc-awareness-card { grid-column: 2; grid-row: 1; align-self: end; }
+  .trap-stage .trap-layout > .lock-controls-guide,
+  .pickpocket-stage .pickpocket-controls-row { grid-column: 2; grid-row: 2; }
+  .trap-stage .trap-layout > .lock-controls-guide { grid-template-columns: 1fr; }
+  .trials-canvas-stage .runes-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, .85fr); }
+}
+@media (max-width: 939px) {
+  .trials-canvas-stage .alchemy-layout { grid-template-columns: 1fr; }
+}
+
+.trials-container .trials-tab-btn.active {
+  color: var(--text-title);
+  border-color: var(--border-color);
+}
+.trials-canvas-stage .anchor-status-item:not(.active) { opacity: .8; }
+@media (max-width: 1350px) {
+  .trials-container .trials-nav-bar { gap: 6px; padding-left: 8px; }
+  .trials-container .trials-tabs-group,
+  .trials-container .trials-actions-group { gap: 2px; }
+  .trials-container .trials-tab-btn { padding: 6px; }
+  .trials-container .trials-tab-btn svg { flex-shrink: 0; }
+  .trials-container .curtain-toggle span { display: none; }
+}

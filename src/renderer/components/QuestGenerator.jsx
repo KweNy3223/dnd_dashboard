@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Scroll, 
@@ -27,57 +28,12 @@ export default function QuestGenerator({ onSendToNotes }) {
   const isEn = language === 'en';
 
   const [selectedCategory, setSelectedCategory] = useState('any');
-  const [currentQuest, setCurrentQuest] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_quest');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.title_en && parsed.client_en) {
-          return parsed;
-        }
-      }
-      return generateRandomQuest('any', { language });
-    } catch {
-      return generateRandomQuest('any', { language });
-    }
-  });
+  const [currentQuest, setCurrentQuest] = useActiveMaterial('quests', () => generateRandomQuest('any', { language }));
 
-  const [savedQuests, setSavedQuests] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_quests');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedQuests, setSavedQuests] = useWorkspaceEntry('materials', 'quests');
 
   const [copied, setCopied] = useState(false);
   const [investigationRoll, setInvestigationRoll] = useState(null);
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentQuest || !currentQuest.title_en || !currentQuest.client_en) {
-      setCurrentQuest(generateRandomQuest(selectedCategory, { language }));
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentQuest) {
-      try {
-        localStorage.setItem('dnd_active_quest', JSON.stringify(currentQuest));
-      } catch (e) {
-        console.warn('Не удалось закешировать активный квест', e);
-      }
-    }
-  }, [currentQuest]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_quests', JSON.stringify(savedQuests));
-    } catch (e) {
-      console.warn('Не удалось сохранить список квестов', e);
-    }
-  }, [savedQuests]);
 
   const handleGenerate = (forceRandom = false) => {
     setInvestigationRoll(null);
@@ -317,11 +273,12 @@ export default function QuestGenerator({ onSendToNotes }) {
                 </button>
                 <button 
                   type="button" 
-                  className="trials-btn secondary icon-btn"
+                  className="trials-btn secondary generator-send"
                   onClick={handleSendQuestToNotes}
                   title={isEn ? 'Send contract details to DM Notes' : 'Отправить детали заказа в Заметки на Стол'}
                 >
                   <FileText size={17} />
+                  {t('search.sendNotes')}
                 </button>
                 <button 
                   type="button" 

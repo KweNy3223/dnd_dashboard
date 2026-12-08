@@ -1,5 +1,11 @@
 {
   "modules": {
+    "actions": {
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "collapse": "Collapse",
+      "expand": "Expand"
+    },
     "initiative": {
       "title": "Initiative",
       "name": "Name",
@@ -41,7 +47,7 @@
       "namePlaceholder": "E.g. Hex",
       "targetPlaceholder": "Goblin 1",
       "add": "Add",
-      "nextRound": "Round passed"
+      "nextRound": "Next round"
     },
     "boss": {
       "title": "Boss",

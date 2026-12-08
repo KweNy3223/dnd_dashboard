@@ -1,35 +1,68 @@
-import React from 'react';
-import { Rnd } from 'react-rnd';
-import { Pin, PinOff, ChevronDown, ChevronUp, X, Skull, Heart, Shield, Zap, RotateCcw } from 'lucide-react';
+import React, { useRef } from 'react';
+import BoardModule from './BoardModule.jsx';
+import { Skull, Heart, Shield, Zap, ChevronDown, Check, Link2 } from 'lucide-react';
+import ModuleHeaderActions from './ModuleHeaderActions.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { changeParticipant, combatNumber, orderedCombatants } from '../workspace/combat.mjs';
+
+const legendaryCounters = [
+  { field: 'legResistances', label: 'legendaryResistances', Icon: Shield },
+  { field: 'legActions', label: 'legendaryActions', Icon: Zap, color: '#3b82f6' },
+];
 
 export default function BossTracker({ 
   onClose, 
-  bossData, 
+  bossData = { name: '', currentHp: 100, maxHp: 100, legResistances: 3, legActions: 3 },
   setBossData, 
+  participants = [],
+  participantId,
+  setParticipantId,
+  onParticipantChange,
   isPinned, 
   setIsPinned, 
   isMinimized, 
   setIsMinimized, 
-  snapToGrid, 
+  snapToGrid,
+  front,
+  onActivate,
   layout, 
   setLayout 
 }) {
 
   const { t } = useTranslation();
+  const participantList = useRef(null);
+  const roster = orderedCombatants(participants);
+  const participant = roster.find(item => item.id === participantId);
+  const currentHp = combatNumber('hp', participant ? participant.hp : bossData.currentHp);
+  const maxHp = combatNumber('maxHp', participant ? participant.maxHp : bossData.maxHp);
+  const name = participant ? participant.name : bossData.name;
 
-  // Безопасное обновление данных босса
+  function chooseParticipant(id) {
+    setParticipantId(id);
+    const list = participantList.current;
+    list.open = false;
+    list.querySelector('summary').focus();
+  }
+
   const updateData = (field, value) => {
+    if (participant && ['name', 'currentHp', 'maxHp'].includes(field)) {
+      onParticipantChange(participant.id, field === 'currentHp' ? 'hp' : field, value);
+      return;
+    }
+    if (field === 'currentHp' || field === 'maxHp') {
+      const { hp, maxHp: maximum } = changeParticipant({ hp: currentHp, maxHp }, field === 'currentHp' ? 'hp' : field, value);
+      setBossData({ ...bossData, currentHp: hp, maxHp: maximum });
+      return;
+    }
     setBossData({ ...bossData, [field]: value });
   };
 
   const handleHpChange = (delta) => {
-    const newHp = Math.max(0, Math.min(bossData.maxHp, Number(bossData.currentHp || 0) + delta));
-    updateData('currentHp', newHp);
+    updateData('currentHp', Number(currentHp) + delta);
   };
 
   // Вычисляем процент здоровья для полоски
-  const hpPercent = bossData.maxHp > 0 ? Math.max(0, Math.min(100, (bossData.currentHp / bossData.maxHp) * 100)) : 0;
+  const hpPercent = maxHp > 0 ? Math.max(0, Math.min(100, (Number(currentHp) / maxHp) * 100)) : 0;
   
   // Цвет полоски меняется в зависимости от состояния
   const getHpColor = () => {
@@ -38,117 +71,85 @@ export default function BossTracker({
     return '#ef4444'; // Красный
   };
 
-  // Функция для отрисовки кликабельных точек (Легендарные действия/сопротивления)
-  const renderDots = (current, field, max = 3) => {
-    return (
-      <div style={{ display: 'flex', gap: '8px' }}>
-        {[...Array(max)].map((_, i) => (
-          <div 
-            key={i}
-            onClick={() => updateData(field, i < current ? i : i + 1)} // Клик меняет количество
-            style={{
-              width: '18px',
-              height: '18px',
-              borderRadius: '50%',
-              border: '2px solid var(--border-color)',
-              backgroundColor: i < current ? 'var(--accent-primary)' : 'transparent',
-              cursor: 'pointer',
-              transition: '0.2s',
-              boxShadow: i < current ? '0 0 8px var(--accent-primary)' : 'none'
-            }}
-          />
-        ))}
-      </div>
-    );
-  };
-
   return (
-    <Rnd
-      className={isMinimized ? "module-card minimized" : "module-card"}
-      default={{ 
-        x: layout?.x || 300, 
-        y: layout?.y || 100, 
-        width: layout?.width || 380, 
-        height: layout?.height || 360 
-      }}
-      minWidth={320}
-      minHeight={250}
-      bounds="parent"
-      dragHandleClassName="tracker-header"
-      disableDragging={isPinned}
-      dragGrid={snapToGrid ? [50, 50] : [1, 1]}
-      onDragStop={(e, d) => {
-        if (setLayout) setLayout({ ...(layout || {}), x: d.x, y: d.y });
-      }}
-      onResizeStop={(e, direction, ref, delta, position) => {
-        if (setLayout) {
-          setLayout({
-            width: ref.style.width,
-            height: ref.style.height,
-            x: position.x,
-            y: position.y
-          });
-        }
-      }}
-    >
+    <BoardModule className="boss-card" {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
       <div className="tracker-header">
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, color: 'var(--accent-red)' }}>
           <Skull size={20} /> {t('modules.boss.title')}
         </h3>
-        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-          <button onClick={() => setIsPinned(!isPinned)}>
-            {isPinned ? <Pin size={18} /> : <PinOff size={18} />}
-          </button>
-          <button onClick={() => setIsMinimized(!isMinimized)}>
-            {isMinimized ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-          </button>
-          <button className="delete-btn" onClick={onClose} style={{ padding: '0 4px' }}>
-            <X size={18} />
-          </button>
-        </div>
+        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
+          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
       </div>
 
       {/* 2. ТЕЛО */}
-      <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} style={{ display: 'flex', flexDirection: 'column', gap: '15px', height: 'calc(100% - 40px)' }}>
+      <div className={`tracker-body boss-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined}>
+        {roster.length > 0 && (
+          <details className="boss-participants" ref={participantList}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }}
+            onKeyDown={event => {
+              if (event.key !== 'Escape' || !event.currentTarget.open) return;
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary').focus();
+            }}>
+            <summary title={t('combat.linkBoss')}>
+              <Link2 size={15} aria-hidden="true" />
+              <span>{participant ? participant.name || t('combat.unnamed') : t('combat.linkBoss')}</span>
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <ul aria-label={t('combat.linkBoss')}>
+              {roster.map(item => (
+                <li key={item.id}>
+                  <button type="button" aria-pressed={participant === item} onClick={() => chooseParticipant(item.id)}>
+                    <span>{item.name || t('combat.unnamed')}</span>
+                    {participant === item && <Check size={14} aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+              {participant && <li><button type="button" onClick={() => chooseParticipant(undefined)}>{t('combat.unlinkBoss')}</button></li>}
+            </ul>
+          </details>
+        )}
         
         {/* Имя Босса */}
         <input
           type="text"
           placeholder={t('modules.boss.namePlaceholder')}
-          value={bossData.name}
+          aria-label={t('modules.boss.namePlaceholder')}
+          value={name ?? ''}
           onChange={(e) => updateData('name', e.target.value)}
-          style={{ 
-            width: '100%', padding: '10px', fontSize: '18px', fontWeight: 'bold', textAlign: 'center',
-            borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)', color: 'var(--text-title)', boxSizing: 'border-box'
-          }}
+          className="boss-name"
         />
 
         {/* Блок Здоровья */}
-        <div style={{ backgroundColor: 'var(--bg-app)', padding: '15px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontWeight: 'bold' }}>
+        <div className="boss-health">
+          <div className="boss-health-header">
+            <div className="boss-health-label">
               <Heart size={16} /> {t('modules.boss.health')}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div className="boss-hp-inputs">
               <input 
                 type="number" 
-                value={bossData.currentHp} 
-                onChange={(e) => updateData('currentHp', Number(e.target.value))}
-                style={{ width: '50px', padding: '4px', textAlign: 'center', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'white', borderRadius: '4px', fontWeight: 'bold' }}
+                aria-label={t('combat.currentHp')} min="0" max={maxHp === '' ? 99999 : maxHp}
+                value={currentHp}
+                onChange={(e) => updateData('currentHp', e.target.value)}
               />
-              <span style={{ color: 'var(--text-muted)' }}>/</span>
+              <span aria-hidden="true">/</span>
               <input 
                 type="number" 
-                value={bossData.maxHp} 
-                onChange={(e) => updateData('maxHp', Number(e.target.value))}
-                style={{ width: '50px', padding: '4px', textAlign: 'center', background: 'var(--bg-input)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', borderRadius: '4px' }}
+                aria-label={t('combat.maxHp')} min="0" max="99999"
+                value={maxHp}
+                onChange={(e) => updateData('maxHp', e.target.value)}
               />
             </div>
           </div>
 
           {/* Визуальная полоска ХП */}
-          <div style={{ height: '14px', background: 'var(--bg-input)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color)', marginBottom: '10px' }}>
+          <div className="boss-health-bar">
             <div style={{ 
               height: '100%', 
               width: `${hpPercent}%`, 
@@ -158,40 +159,34 @@ export default function BossTracker({
           </div>
 
           {/* Кнопки быстрого урона/лечения */}
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={() => handleHpChange(-10)} className="sort-btn" style={{ flex: 1, margin: 0, padding: '6px', fontSize: '12px' }}>-10 ХП</button>
-            <button onClick={() => handleHpChange(-5)} className="sort-btn" style={{ flex: 1, margin: 0, padding: '6px', fontSize: '12px' }}>-5 ХП</button>
-            <button onClick={() => handleHpChange(5)} className="sort-btn" style={{ flex: 1, margin: 0, padding: '6px', fontSize: '12px' }}>+5 ХП</button>
-            <button onClick={() => handleHpChange(10)} className="sort-btn" style={{ flex: 1, margin: 0, padding: '6px', fontSize: '12px' }}>+10 ХП</button>
+          <div className="boss-hp-actions">
+            {[-10, -5, 5, 10].map(delta => (
+              <button type="button" key={delta} onClick={() => handleHpChange(delta)} className="sort-btn">
+                {delta > 0 ? '+' : ''}{delta} {t('modules.initiative.hp')}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Легендарные Сопротивления */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-app)', padding: '12px 15px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontSize: '14px' }}>
-            <Shield size={18} color="var(--text-title)" /> {t('modules.boss.legendaryResistances')}
-          </div>
-          {renderDots(bossData.legResistances, 'legResistances')}
-        </div>
-
-        {/* Легендарные Действия */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'var(--bg-app)', padding: '12px 15px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontSize: '14px' }}>
-            <Zap size={18} color="#3b82f6" /> {t('modules.boss.legendaryActions')}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {renderDots(bossData.legActions, 'legActions')}
-            <button 
-              onClick={() => updateData('legActions', 3)} 
-              title={t('modules.boss.restoreActions')}
-              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px', display: 'flex' }}
-            >
-              <RotateCcw size={16} />
-            </button>
-          </div>
-        </div>
+        {legendaryCounters.map(({ field, label, Icon, color }) => {
+          const title = t('modules.boss.' + label);
+          const current = bossData[field];
+          return (
+            <div key={field} className="boss-counter">
+              <span className="boss-counter-label"><Icon size={18} color={color} /> {title}</span>
+              <div className="boss-counter-dots">
+                {[0, 1, 2].map(index => (
+                  <button type="button" className="boss-counter-dot" key={index}
+                    aria-pressed={index < current}
+                    aria-label={t('combat.legendarySlot', { name: title, number: index + 1 })}
+                    onClick={() => updateData(field, index < current ? index : index + 1)} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
 
       </div>
-    </Rnd>
+    </BoardModule>
   );
 }

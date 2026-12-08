@@ -13,6 +13,9 @@
   --text-primary: #dbdee1;  /* Основной текст */
   --text-title: #f2f3f5;    /* Заголовки (белоснежные) */
   --text-muted: #80848e;    /* Серый текст (подписи, неактивные табы) */
+  --initiative-ac-text: #38bdf8;
+  --initiative-hp-text: #4ade80;
+  --effect-expired-text: #ff8083;
 
   /* Акценты (Строгий графитовый стиль) */
   --accent-primary: #4f545c;       /* Спокойный серый для кнопок */
@@ -38,6 +41,9 @@
   --text-primary: #313338; /* Темно-серый текст */
   --text-title: #111214;   /* Почти черный для заголовков */
   --text-muted: #5c5e66;   /* Серый текст */
+  --initiative-ac-text: #12648b;
+  --initiative-hp-text: #216b41;
+  --effect-expired-text: #a3272a;
 
   --accent-primary: #5865f2; /* Ярко-синий для кнопок (отлично смотрится на белом) */
   --accent-primary-hover: #4752c4;
@@ -78,14 +84,25 @@ body, .app-container {
 }
 
 .navbar-left, .navbar-right {
-  flex: 1;
+  flex: 1 1 0;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: max-content;
 }
 
 .app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 18px;
   font-weight: bold;
   color: var(--text-title);
+  white-space: nowrap;
 }
 
 .session-title {
@@ -95,7 +112,7 @@ body, .app-container {
 
 .navbar-center {
   display: flex;
-  gap: 15px;
+  gap: 12px;
   height: 100%;
 }
 
@@ -112,9 +129,11 @@ body, .app-container {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   border-bottom: 3px solid transparent;
   transition: all 0.2s;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .nav-tab:hover {
@@ -124,6 +143,30 @@ body, .app-container {
 .nav-tab.active {
   color: var(--text-title);
   border-bottom: 3px solid var(--text-primary);
+}
+
+@media (max-width: 1200px) {
+  .top-navbar {
+    padding-left: 12px;
+    gap: 8px;
+  }
+
+  .navbar-left,
+  .app-title {
+    gap: 6px;
+  }
+
+  .app-title {
+    font-size: 16px;
+  }
+
+  .navbar-center {
+    gap: 4px;
+  }
+
+  .nav-tab {
+    padding-inline: 8px;
+  }
 }
 
 /* =========================================
@@ -306,6 +349,12 @@ body, .app-container {
 
 .tracker-header button:hover {
   background-color: var(--bg-hover);
+  color: var(--text-title);
+}
+
+.tracker-header button[aria-pressed="true"] {
+  background-color: var(--bg-hover);
+  border-color: var(--accent-primary);
   color: var(--text-title);
 }
 

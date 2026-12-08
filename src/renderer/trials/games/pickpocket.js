@@ -145,7 +145,7 @@ export class PickpocketGame {
     this.container.innerHTML = `
       <div class="stage-container pickpocket-stage">
         <div class="stage-header">
-          <h2 class="stage-title">${isEn ? '🪙 Pickpocketing' : '🪙 Карманная кража'}</h2>
+          <h2 class="stage-title">${isEn ? 'Pickpocketing' : 'Карманная кража'}</h2>
           <p class="stage-subtitle" id="pickpocketSubtitle">${isEn ? 'Pull loot with careful tugs. As DC increases, resistance grows significantly!' : 'Тяните добычу аккуратными рывками. При повышении DC вытягивать сложнее!'}</p>
         </div>
 
@@ -910,6 +910,13 @@ export class PickpocketGame {
     ctx.lineWidth = 2;
     ctx.strokeRect(cx - 200, 22, 400, 36);
 
+    ctx.save();
+    ctx.strokeStyle = '#91714d';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(cx - 196, 26, 392, 28);
+    ctx.restore();
+
     // Латунные заклёпки
     ctx.fillStyle = '#d4af37';
     for (let x = cx - 180; x <= cx + 180; x += 36) {
@@ -968,6 +975,18 @@ export class PickpocketGame {
     ctx.strokeStyle = this.beltTension > 80 ? 'rgba(239, 68, 68, 0.75)' : '#744728';
     ctx.lineWidth = 2.5;
     ctx.stroke();
+
+    ctx.save();
+    ctx.translate(finalCx, actualPouchY);
+    ctx.strokeStyle = '#986d49';
+    ctx.setLineDash([3, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-39, 6);
+    ctx.bezierCurveTo(-68, 51, -65, 144, 0, 156);
+    ctx.bezierCurveTo(65, 144, 68, 51, 39, 6);
+    ctx.stroke();
+    ctx.restore();
 
     // Горловина кошеля со шнуровкой
     ctx.fillStyle = '#1e1107';

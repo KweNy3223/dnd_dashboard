@@ -1,6 +1,8 @@
 const { app, BrowserWindow, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('node:url');
+import { registerWorkspaceFiles } from './workspaceFiles.mjs';
 
 // Регистрация AppUserModelId для правильной группировки и отображения иконки в панели задач Windows
 if (process.platform === 'win32') {
@@ -41,10 +43,13 @@ function createWindow() {
       height: 60
     },
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-      webSecurity: false, // Важно для локальных ресурсов
-      autoHideMenuBar: true
+      preload: app.isPackaged
+        ? path.join(process.resourcesPath, 'out', 'preload', 'index.js')
+        : path.join(__dirname, '../preload/index.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: true,
+      sandbox: true
     }
   });
 
@@ -54,15 +59,13 @@ function createWindow() {
 
   win.removeMenu();
 
-  if (app.isPackaged) {
-    // Если это собранный .exe файл - грузим из папки
-    win.loadFile(path.join(process.resourcesPath, 'out', 'renderer', 'index.html'));
-  } else {
-    // В режиме разработки подключаемся к "прямому эфиру" Vite
-    // Vite обычно крутится на порту 5173 (или берет порт из настроек)
-    const devServerUrl = process.env['ELECTRON_RENDERER_URL'] || 'http://localhost:5173';
-    win.loadURL(devServerUrl);
-  }
+  const rendererPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'out', 'renderer', 'index.html')
+    : path.join(__dirname, '../renderer/index.html');
+  const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
+  const rendererUrl = devServerUrl ? new URL(devServerUrl).href : pathToFileURL(rendererPath).href;
+  registerWorkspaceFiles(win, rendererUrl);
+  win.loadURL(rendererUrl);
 }
 
 app.whenReady().then(createWindow);

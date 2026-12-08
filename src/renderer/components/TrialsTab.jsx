@@ -8,6 +8,7 @@ import { TrapGame } from '../trials/games/trap.js';
 import { RunesGame } from '../trials/games/runes.js';
 import { PickpocketGame } from '../trials/games/pickpocket.js';
 import { AlchemyGame } from '../trials/games/alchemy.js';
+import '../trials/stages.css';
 import { 
   KeyRound, 
   Bomb, 
@@ -93,6 +94,7 @@ export default function TrialsTab({ onOpenSidebar }) {
     challengeName: 'Тяжёлый кованый сундук бандитов'
   });
 
+  stateRef.current.language = language;
   stateRef.current.currentGame = currentGame;
   stateRef.current.mistakesCount = mistakesCount;
   stateRef.current.noiseLevel = noiseLevel;
@@ -154,7 +156,7 @@ export default function TrialsTab({ onOpenSidebar }) {
       }
     },
     get language() {
-      return language;
+      return stateRef.current.language;
     },
     recordMistake: () => {
       setMistakesCount(prev => {

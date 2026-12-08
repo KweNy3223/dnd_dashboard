@@ -1,3 +1,4 @@
+import { instrumentColors } from '../instrumentColors.js';
 /**
  * Модуль мини-игры: Зельеварение D&D 5e (Alchemy Brewing)
  * Аутентичная алхимическая лаборатория D&D с каноническими зельями (DMG / XGtE):
@@ -496,8 +497,8 @@ export class AlchemyGame {
       <div class="stage-container alchemy-stage">
         <!-- Шапка с выбором зелья -->
         <div class="stage-header" style="margin-bottom: 12px;">
-          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
-            <h2 class="stage-title" style="margin: 0;">${isEn ? '🧪 D&D 5e Alchemy & Brewing' : '🧪 Зельеварение D&D 5e'}</h2>
+          <div class="alchemy-title-row">
+            <h2 class="stage-title" style="margin: 0;">${isEn ? 'Alchemy & Brewing' : 'Зельеварение'}</h2>
             <div class="potion-picker-box">
               <label for="potionSelect" style="font-size: 11px; color: var(--text-muted); margin-right: 6px;">${isEn ? 'Recipe:' : 'Рецепт:'}</label>
               <select id="potionSelect" class="potion-select-input">
@@ -566,7 +567,7 @@ export class AlchemyGame {
             <div class="thermometer-hud">
               <div class="thermometer-label-row">
                 <span style="font-size: 11px; color: var(--text-muted);">${isEn ? 'Crucible Temperature:' : 'Температура тигля:'}</span>
-                <span class="thermometer-val" id="tempValueDisplay">35°C (${isEn ? 'Cold' : 'Холодный'})</span>
+
               </div>
               <div class="thermometer-track">
                 <div class="thermometer-zone" id="tempTargetZone" style="left: 20%; width: 25%;"></div>
@@ -581,7 +582,10 @@ export class AlchemyGame {
             </div>
 
             <!-- Холст цельного пузатого котла -->
-            <canvas id="alchemyCanvas" class="game-canvas" style="border-radius: 10px;"></canvas>
+            <div class="brew-instrument">
+              <canvas id="alchemyCanvas" class="game-canvas"></canvas>
+              <output class="brew-temperature" id="tempValueDisplay" aria-live="off"></output>
+            </div>
 
             <!-- Панель инструментов алхимика -->
             <div class="alchemy-actions-toolbar">
@@ -602,7 +606,7 @@ export class AlchemyGame {
 
           <!-- Правая панель: Полка реагентов -->
           <div class="alchemy-shelf-panel">
-            <h4 class="shelf-title">${isEn ? '🌿 Alchemist Shelf:' : '🌿 Полка алхимика:'}</h4>
+            <h4 class="shelf-title">${isEn ? 'Reagents' : 'Реагенты'}</h4>
             <div class="reagents-grid" id="reagentsGrid">
               <!-- Ингредиенты -->
             </div>
@@ -1044,14 +1048,7 @@ export class AlchemyGame {
     if (this.tempFillBar && this.tempValueDisplay) {
       const rounded = Math.round(this.temperature);
       this.tempFillBar.style.width = `${(rounded / 300) * 100}%`;
-      const isEn = this.isEn();
-
-      let status = isEn ? '❄️ Cold' : '❄️ Холодный';
-      if (rounded >= 210) status = isEn ? '💥 Raging Heat' : '💥 Бурный жар';
-      else if (rounded >= 140) status = isEn ? '♨️ Boiling' : '♨️ Кипение';
-      else if (rounded >= 65) status = isEn ? '🕯️ Simmer' : '🕯️ Томление';
-
-      this.tempValueDisplay.textContent = `${rounded}°C (${status})`;
+      this.tempValueDisplay.textContent = `${rounded} °C`;
       this.tempFillBar.style.background = rounded > 220 ? '#ef4444' : rounded > 130 ? '#22c55e' : '#3b82f6';
     }
 
@@ -1102,7 +1099,7 @@ export class AlchemyGame {
   spawnBubble() {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     this.bubbles.push({
       x: cx + (Math.random() - 0.5) * 130,
       y: rimY + 8 + (Math.random() - 0.5) * 16,
@@ -1115,7 +1112,7 @@ export class AlchemyGame {
   spawnSteamParticle() {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     this.steam.push({
       x: cx + (Math.random() - 0.5) * 110,
       y: rimY - 4,
@@ -1130,7 +1127,7 @@ export class AlchemyGame {
   spawnIngredientSplash(color) {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     for (let i = 0; i < 28; i++) {
       const a = Math.random() * Math.PI * 2;
       const speed = 40 + Math.random() * 110;
@@ -1149,7 +1146,7 @@ export class AlchemyGame {
   spawnStirSplash() {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     for (let i = 0; i < 14; i++) {
       const a = Math.random() * Math.PI * 2;
       const speed = 20 + Math.random() * 60;
@@ -1168,7 +1165,7 @@ export class AlchemyGame {
   spawnFoulSmoke() {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     for (let i = 0; i < 25; i++) {
       this.steam.push({
         x: cx + (Math.random() - 0.5) * 60,
@@ -1185,7 +1182,7 @@ export class AlchemyGame {
   spawnVictorySparks() {
     if (!this.logicalWidth || !this.logicalHeight) return;
     const cx = this.logicalWidth / 2;
-    const rimY = this.logicalHeight * 0.44;
+    const rimY = this.logicalHeight * 0.34;
     for (let i = 0; i < 60; i++) {
       const a = Math.random() * Math.PI * 2;
       const speed = 50 + Math.random() * 150;
@@ -1214,16 +1211,7 @@ export class AlchemyGame {
     ctx.save();
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Алхимический фон
-    this.drawBackground(ctx, w, h);
-
-    // 2. Жаровня и пламя под котлом
-    this.drawFireBrazier(ctx, cx, h);
-
-    // 3. Монолитный пузатый чугунный котел
-    this.drawSolidCauldron(ctx, cx, h);
-
-    // 4. Зеркало кипящего зелья с воронкой
+    this.drawVessel(ctx, cx, h);
     this.drawLiquidSurface(ctx, cx, h);
 
     // 5. Ложка-половник
@@ -1240,136 +1228,58 @@ export class AlchemyGame {
     ctx.restore();
   }
 
-  drawBackground(ctx, w, h) {
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, '#0f1118');
-    bgGrad.addColorStop(0.6, '#0b0d13');
-    bgGrad.addColorStop(1, '#05070a');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Лёгкая арканная сетка
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-    ctx.lineWidth = 1;
-    for (let x = 20; x < w; x += 40) {
+  drawVessel(ctx, cx, h) {
+    const colors = instrumentColors(this.canvas);
+    const rim = h * 0.34 + 3;
+    const rx = cx * 0.51;
+    const ry = h * 0.044;
+    ctx.save();
+    ctx.translate(cx, rim);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = colors.edge;
+    for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
+      ctx.roundRect(side < 0 ? -rx - 22 : rx - 8, 20, 30, 20, 7);
       ctx.stroke();
     }
-  }
-
-  drawFireBrazier(ctx, cx, h) {
-    const brazierY = h * 0.88;
-    const flameRatio = Math.min(1, Math.max(0.1, (this.temperature - 20) / 260));
-
-    // Кованая подставка жаровни
-    ctx.save();
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 5;
+    ctx.fillStyle = colors.face;
     ctx.beginPath();
-    ctx.moveTo(cx - 90, brazierY + 18);
-    ctx.lineTo(cx - 50, brazierY + 2);
-    ctx.lineTo(cx + 50, brazierY + 2);
-    ctx.lineTo(cx + 90, brazierY + 18);
+    ctx.moveTo(-rx, 0);
+    ctx.bezierCurveTo(-rx + 6, 22, -rx - 16, 38, -rx + 4, 77);
+    ctx.bezierCurveTo(-rx + 22, 118, rx - 22, 118, rx - 4, 77);
+    ctx.bezierCurveTo(rx + 16, 38, rx - 6, 22, rx, 0);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-
-    // Горящие угли
-    const coalGrad = ctx.createRadialGradient(cx, brazierY, 10, cx, brazierY, 60);
-    coalGrad.addColorStop(0, '#ffedd5');
-    coalGrad.addColorStop(0.3, '#ea580c');
-    coalGrad.addColorStop(0.8, '#7c2d12');
-    coalGrad.addColorStop(1, 'transparent');
-    ctx.fillStyle = coalGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, brazierY, 65, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Языки пламени
-    const flameHeight = 16 + flameRatio * 52;
-    const flameGrad = ctx.createRadialGradient(cx, brazierY - flameHeight * 0.3, 4, cx, brazierY - 10, flameHeight);
-    flameGrad.addColorStop(0, '#ffffff');
-    flameGrad.addColorStop(0.2, '#fde047');
-    flameGrad.addColorStop(0.5, '#ea580c');
-    flameGrad.addColorStop(0.9, '#dc2626');
-    flameGrad.addColorStop(1, 'transparent');
-
-    ctx.shadowColor = '#ea580c';
-    ctx.shadowBlur = 10 + flameRatio * 25;
-    ctx.fillStyle = flameGrad;
-
-    ctx.beginPath();
-    ctx.ellipse(cx, brazierY - flameHeight * 0.35, 55 + flameRatio * 15, flameHeight, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  drawSolidCauldron(ctx, cx, h) {
-    const rimY = h * 0.44;
-    const rimRadiusX = 105;
-    const rimRadiusY = 25;
-    const bottomY = rimY + 105;
-
-    ctx.save();
-
-    // 1. Монолитное пузатое чугунное тело котла (без дыр!)
-    const ironGrad = ctx.createRadialGradient(cx - 35, rimY + 45, 15, cx, rimY + 50, 115);
-    ironGrad.addColorStop(0, '#475569');
-    ironGrad.addColorStop(0.4, '#1e293b');
-    ironGrad.addColorStop(0.85, '#0f172a');
-    ironGrad.addColorStop(1, '#020617');
-
-    ctx.fillStyle = ironGrad;
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3.5;
-
-    ctx.beginPath();
-    // Старт от левой точки горловины
-    ctx.moveTo(cx - rimRadiusX, rimY);
-    // Пузатый левый бок котла
-    ctx.bezierCurveTo(
-      cx - rimRadiusX - 16, rimY + 45,
-      cx - 65, bottomY,
-      cx, bottomY
-    );
-    // Пузатый правый бок котла
-    ctx.bezierCurveTo(
-      cx + 65, bottomY,
-      cx + rimRadiusX + 16, rimY + 45,
-      cx + rimRadiusX, rimY
-    );
-    // Замыкаем по нижней половине обода
-    ctx.ellipse(cx, rimY, rimRadiusX, rimRadiusY, 0, 0, Math.PI);
+    ctx.ellipse(0, 0, rx + 3, ry + 2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colors.recess;
     ctx.fill();
     ctx.stroke();
 
-    // 2. Литые боковые ручки-кольца котла
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4;
-    [-1, 1].forEach(side => {
+    // The burner responds immediately to the bellows; residual heat fades with temperature.
+    const heat = Math.max(0, Math.min(1, (this.temperature - 20) / 160));
+    const flameHeight = 5 + heat * 14 + (this.isBellowsPumping ? 9 : 0);
+    ctx.fillStyle = colors.heat;
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 18;
+      const tip = 137 - flameHeight * (1 - 0.13 * Math.abs(i));
       ctx.beginPath();
-      ctx.arc(cx + side * (rimRadiusX + 8), rimY + 32, 14, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-
-    // 3. Толстый кованый обод горловины
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.ellipse(cx, rimY, rimRadiusX, rimRadiusY, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.75)'; // Латунная окантовка обода
-    ctx.lineWidth = 2.8;
-    ctx.stroke();
-
+      ctx.moveTo(x, 137);
+      ctx.quadraticCurveTo(x - 7, 134, x + 1, tip);
+      ctx.quadraticCurveTo(x + 7, 134, x, 137);
+      ctx.fill();
+    }
+    ctx.fillStyle = colors.edge;
+    ctx.fillRect(-57, 141, 114, 3);
     ctx.restore();
   }
 
   drawLiquidSurface(ctx, cx, h) {
-    const rimY = h * 0.44;
-    const surfRadiusX = 96;
-    const surfRadiusY = 21;
+    const rimY = h * 0.34;
+    const surfRadiusX = cx * 0.51;
+    const surfRadiusY = h * 0.044;
     const surfY = rimY + 3;
 
     ctx.save();
@@ -1381,8 +1291,8 @@ export class AlchemyGame {
 
     // Глубокий светящийся градиент зелья
     const liqGrad = ctx.createRadialGradient(cx, surfY, 5, cx, surfY, surfRadiusX);
-    liqGrad.addColorStop(0, '#ffffff');
-    liqGrad.addColorStop(0.25, this.potion.liquidColor);
+    liqGrad.addColorStop(0, this.potion.liquidColor);
+    liqGrad.addColorStop(0.5, this.darkenColor(this.potion.liquidColor, 0.22));
     liqGrad.addColorStop(0.85, this.darkenColor(this.potion.liquidColor, 0.4));
     liqGrad.addColorStop(1, '#020617');
 
@@ -1401,9 +1311,9 @@ export class AlchemyGame {
     }
 
     // Блик света на поверхности
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillStyle = 'rgba(255, 235, 201, 0.18)';
     ctx.beginPath();
-    ctx.ellipse(cx - 25, surfY - 5, 45, 6, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(cx - 25, surfY - 5, 30, 1.4, -0.06, 0, Math.PI * 2);
     ctx.fill();
 
     // Пузырьки кипения на поверхности
@@ -1418,7 +1328,7 @@ export class AlchemyGame {
   }
 
   drawLadle(ctx, cx, h) {
-    const rimY = h * 0.44;
+    const rimY = h * 0.34;
     ctx.save();
 
     const ladleAngle = this.isStirring ? Math.sin(this.stirAngle) * 0.25 : -0.28;
@@ -1428,23 +1338,18 @@ export class AlchemyGame {
     ctx.translate(ladleX, ladleY);
     ctx.rotate(ladleAngle);
 
-    // Деревянная ручка
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
+    const wood = ctx.createLinearGradient(0, 0, 36, -65);
+    wood.addColorStop(0, '#483022');
+    wood.addColorStop(0.6, '#997050');
+    wood.addColorStop(1, '#c49865');
+    ctx.fillStyle = wood;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(35, -75);
-    ctx.stroke();
-
-    // Черпак половника
-    ctx.fillStyle = '#92400e';
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.moveTo(-2, 1);
+    ctx.quadraticCurveTo(14, -30, 33, -68);
+    ctx.quadraticCurveTo(37, -73, 40, -67);
+    ctx.quadraticCurveTo(18, -28, 3, 2);
+    ctx.closePath();
     ctx.fill();
-    ctx.stroke();
 
     ctx.restore();
   }
@@ -1476,7 +1381,7 @@ export class AlchemyGame {
   }
 
   drawCompletedPotionFlask(ctx, cx, h) {
-    const flaskY = h * 0.44 - 15;
+    const flaskY = h * 0.34 - 15;
     ctx.save();
 
     // Сияющий ореол

@@ -1,18 +1,21 @@
 import React from 'react';
 import { Settings, Moon, Sun, Save, FolderOpen, Globe } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import ShortcutSettings from './ShortcutSettings.jsx';
 
 export default function SettingsTab({ 
   snapToGrid, 
   setSnapToGrid, 
   isDarkTheme, 
   setIsDarkTheme, 
-  onSave 
+  onSave,
+  onLoad,
+  filesBusy
 }) {
   const { t, languageMode, setLanguageMode } = useTranslation();
 
   return (
-    <div style={{ padding: '30px', color: 'var(--text-title)', maxWidth: '600px', margin: '0 auto' }}>
+    <div className="workspace-page settings-page">
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
         <Settings size={24} /> {t('settings.title')}
       </h2>
@@ -118,13 +121,14 @@ export default function SettingsTab({
           <div>
             <h4 style={{ margin: '0 0 5px 0' }}>{t('settings.data')}</h4>
             <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>
-              {t('settings.dataDesc')}
+              {t('workspace.backupDescription')}
             </p>
           </div>
           
           <div style={{ display: 'flex', gap: '10px' }}>
             <button 
-              onClick={() => document.getElementById('config-upload').click()} 
+              onClick={onLoad}
+              disabled={filesBusy}
               className="sort-btn" 
               style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px' }}
             >
@@ -133,6 +137,7 @@ export default function SettingsTab({
             
             <button 
               onClick={onSave} 
+              disabled={filesBusy}
               className="sort-btn" 
               style={{ 
                 margin: 0, 
@@ -149,6 +154,7 @@ export default function SettingsTab({
           </div>
         </div>
 
+        <ShortcutSettings />
       </div>
     </div>
   );

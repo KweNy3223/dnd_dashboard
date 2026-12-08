@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Store, 
@@ -38,7 +39,7 @@ import {
   SECRET_LOTS_EN
 } from '../data/shopDataEn.js';
 
-export default function ShopGenerator({ onOpenInNpc }) {
+export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
   const { t, language } = useTranslation();
   const isEn = language === 'en';
 
@@ -49,60 +50,10 @@ export default function ShopGenerator({ onOpenInNpc }) {
   const [copied, setCopied] = useState(false);
 
   // Активная лавка
-  const [currentShop, setCurrentShop] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_shop');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.name_en && parsed.merchant_en && parsed.secretLot_en) {
-          return parsed;
-        }
-      }
-      return generateRandomShop({ wealthId: 'medium', language });
-    } catch {
-      return generateRandomShop({ wealthId: 'medium', language });
-    }
-  });
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentShop || !currentShop.name_en || !currentShop.merchant_en || !currentShop.secretLot_en) {
-      const updated = generateRandomShop({
-        typeId: currentShop?.type?.id || selectedType,
-        wealthId: currentShop?.wealth?.id || selectedWealth,
-        language
-      });
-      setCurrentShop(updated);
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentShop) {
-      try {
-        localStorage.setItem('dnd_active_shop', JSON.stringify(currentShop));
-      } catch (e) {
-        console.warn('Не удалось закешировать активную лавку', e);
-      }
-    }
-  }, [currentShop]);
+  const [currentShop, setCurrentShop] = useActiveMaterial('shops', () => generateRandomShop({ wealthId: 'medium', language }));
 
   // Записная книжка сохраненных лавок
-  const [savedShops, setSavedShops] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_shops');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_shops', JSON.stringify(savedShops));
-    } catch (e) {
-      console.warn('Не удалось сохранить лавки в localStorage', e);
-    }
-  }, [savedShops]);
+  const [savedShops, setSavedShops] = useWorkspaceEntry('materials', 'shops');
 
   // Генерация лавки по фильтрам
   const handleGenerate = (forceRandom = false) => {
@@ -204,7 +155,8 @@ export default function ShopGenerator({ onOpenInNpc }) {
   const shopTypeName = isEn ? (currentShop?.type?.name_en || currentShop?.type?.name) : (currentShop?.type?.name_ru || currentShop?.type?.name);
   const shopWealthName = isEn ? (currentShop?.wealth?.name_en || currentShop?.wealth?.name) : (currentShop?.wealth?.name_ru || currentShop?.wealth?.name);
   const shopMerchant = isEn ? (currentShop?.merchant_en || currentShop?.merchant) : (currentShop?.merchant_ru || currentShop?.merchant);
-  const shopAtmosphere = isEn ? (currentShop?.atmosphere_en || currentShop?.atmosphere) : (currentShop?.atmosphere_ru || currentShop?.atmosphere);
+  const atmosphere = isEn ? (currentShop?.atmosphere_en || currentShop?.atmosphere) : (currentShop?.atmosphere_ru || currentShop?.atmosphere);
+  const shopAtmosphere = typeof atmosphere === 'string' ? { visual: atmosphere } : atmosphere;
   const shopSecretLot = isEn ? (currentShop?.secretLot_en || currentShop?.secretLot) : (currentShop?.secretLot_ru || currentShop?.secretLot);
   const shopSecurity = isEn ? (currentShop?.security_en || currentShop?.security) : (currentShop?.security_ru || currentShop?.security);
   const shopRumor = isEn ? (currentShop?.rumor_en || currentShop?.rumor) : (currentShop?.rumor_ru || currentShop?.rumor);
@@ -222,16 +174,17 @@ export default function ShopGenerator({ onOpenInNpc }) {
   }));
 
   // Копирование информации о лавке в буфер обмена
-  const handleCopy = () => {
+  const noteText = () => {
     if (!currentShop) return;
     const itemsToCopy = isCatalogExpanded ? allGoodsList : showcaseItems;
 
-    const text = isEn ? [
+    return isEn ? [
       `🏪 Shop: "${shopName}" (${shopTypeName})`,
       `📍 District: ${shopWealthName}`,
       `👤 Shopkeeper: ${shopMerchant?.name} (${shopMerchant?.race}, ${shopMerchant?.gender}) — ${shopMerchant?.occupation}`,
       `🕯️ Atmosphere: ${shopAtmosphere?.visual}`,
-      `   Scent: ${shopAtmosphere?.smell} | Sounds: ${shopAtmosphere?.sound}`,
+      shopAtmosphere?.smell && `   Scent: ${shopAtmosphere.smell}`,
+      shopAtmosphere?.sound && `   Sounds: ${shopAtmosphere.sound}`,
       ``,
       `📦 ${isCatalogExpanded ? 'COMPLETE INVENTORY' : 'FEATURED SHOWCASE ITEMS'}:`,
       ...itemsToCopy.map(item => `• ${item.name} (${item.price})${item.isHandbook ? ' [Handbook]' : ''} — ${item.desc}`),
@@ -249,7 +202,8 @@ export default function ShopGenerator({ onOpenInNpc }) {
       `📍 Район: ${shopWealthName}`,
       `👤 Владелец: ${shopMerchant?.name} (${shopMerchant?.race}, ${shopMerchant?.gender}) — ${shopMerchant?.occupation}`,
       `🕯️ Обстановка: ${shopAtmosphere?.visual}`,
-      `   Запах: ${shopAtmosphere?.smell} | Звуки: ${shopAtmosphere?.sound}`,
+      shopAtmosphere?.smell && `   Запах: ${shopAtmosphere.smell}`,
+      shopAtmosphere?.sound && `   Звуки: ${shopAtmosphere.sound}`,
       ``,
       `📦 ${isCatalogExpanded ? 'ПОЛНЫЙ АССОРТИМЕНТ ТОВАРОВ' : 'ХОДОВЫЕ ТОВАРЫ НА ВИТРИНЕ'}:`,
       ...itemsToCopy.map(item => `• ${item.name} (${item.price})${item.isHandbook ? ' [Справочник]' : ''} — ${item.desc}`),
@@ -263,7 +217,11 @@ export default function ShopGenerator({ onOpenInNpc }) {
       `   ${shopSecurity?.badge}: ${shopSecurity?.desc} [${shopSecurity?.dc}]`,
       shopRumor ? `\n💬 Забота / Слух: "${shopRumor}"` : ''
     ].filter(Boolean).join('\n');
+  };
 
+  const handleCopy = () => {
+    const text = noteText();
+    if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -395,6 +353,10 @@ export default function ShopGenerator({ onOpenInNpc }) {
                   title={isEn ? 'Copy description to clipboard' : 'Скопировать описание в буфер'}
                 >
                   {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                </button>
+                <button type="button" className="trials-btn secondary generator-send"
+                  onClick={() => onSendToNotes?.(noteText(), shopName)}>
+                  {t('search.sendNotes')}
                 </button>
               </div>
             </div>

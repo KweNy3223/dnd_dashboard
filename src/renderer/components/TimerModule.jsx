@@ -1,82 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { Rnd } from 'react-rnd';
-import { Hourglass, Pin, PinOff, ChevronDown, ChevronUp, X, Play, Square, RotateCcw } from 'lucide-react';
+import BoardModule from './BoardModule.jsx';
+import { Hourglass, Play, Square, RotateCcw } from 'lucide-react';
+import ModuleHeaderActions from './ModuleHeaderActions.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { adjustTimer, DEFAULT_TIMER, timeRemaining, toggleTimer } from '../workspace/timer.mjs';
 
 export default function TimerModule({
   onClose,
+  timer = DEFAULT_TIMER,
+  setTimer,
   isPinned,
   setIsPinned,
   isMinimized,
   setIsMinimized,
-  snapToGrid,
+  snapToGrid, front, onActivate,
   layout,
   setLayout
 }) {
   const { t } = useTranslation();
-  // --- ПАМЯТЬ ТАЙМЕРА ---
-  const [timeLeft, setTimeLeft] = useState(300); // 300 секунд = 5 минут
-  const [isRunning, setIsRunning] = useState(false);
+  const [, setNow] = useState(Date.now);
+  const isRunning = timer.deadline !== null;
+  const timeLeft = Math.ceil(timeRemaining(timer, Date.now()) / 1000);
 
-  // --- ГЕНЕРАТОР ЗВУКА (Web Audio API) ---
-  const playAlarm = () => {
-    try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      
-      const playBeep = (startTime) => {
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        
-        oscillator.type = 'triangle'; // Тип звуковой волны (похоже на электронику)
-        oscillator.frequency.setValueAtTime(600, startTime); // Высота звука
-        
-        // Громкость (плавно затухает)
-        gainNode.gain.setValueAtTime(0.5, startTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        
-        oscillator.start(startTime);
-        oscillator.stop(startTime + 0.4);
-      };
-
-      // Играем 3 коротких гудка с интервалом в полсекунды
-      playBeep(audioCtx.currentTime);
-      playBeep(audioCtx.currentTime + 0.5);
-      playBeep(audioCtx.currentTime + 1.0);
-    } catch (e) {
-      console.log("Звук не поддерживается в этом окружении");
-    }
-  };
-
-  // --- ЛОГИКА ОТСЧЕТА (ТИК-ТАК) ---
   useEffect(() => {
-    let interval = null;
-    
-    if (isRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (isRunning && timeLeft === 0) {
-      // Когда время вышло — останавливаем таймер и играем звук
-      setIsRunning(false);
-      playAlarm(); 
-    }
-    
-    // Очистка интервала
+    if (!isRunning) return undefined;
+    const interval = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(interval);
-  }, [isRunning, timeLeft]);
-  
-  // --- ФУНКЦИИ УПРАВЛЕНИЯ ---
-  const toggleTimer = () => setIsRunning(!isRunning);
-  const resetTimer = () => {
-    setIsRunning(false);
-    setTimeLeft(300);
-  };
-  const addTime = (seconds) => {
-    setTimeLeft((prev) => Math.max(0, prev + seconds)); // Чтобы не ушло в минус
-  };
+  }, [isRunning]);
+
+  const handleToggle = () => setTimer(toggleTimer(timer, Date.now()));
+  const resetTimer = () => setTimer(DEFAULT_TIMER);
+  const addTime = seconds => setTimer(adjustTimer(timer, seconds * 1000, Date.now()));
 
   // --- ОФОРМЛЕНИЕ ВРЕМЕНИ (ММ:СС) ---
   const minutes = Math.floor(timeLeft / 60);
@@ -84,54 +38,18 @@ export default function TimerModule({
   const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
   return (
-    <Rnd
-      className={isMinimized ? "module-card minimized" : "module-card"}
-      default={{ 
-        x: layout?.x || 150, 
-        y: layout?.y || 150, 
-        width: layout?.width || 300, 
-        height: layout?.height || 260 
-      }}
-      minWidth={280}
-      minHeight={220}
-      bounds="parent"
-      dragHandleClassName="tracker-header"
-      disableDragging={isPinned}
-      dragGrid={snapToGrid ? [50, 50] : [1, 1]}
-      onDragStop={(e, d) => {
-        if (setLayout) setLayout({ ...(layout || {}), x: d.x, y: d.y });
-      }}
-      onResizeStop={(e, direction, ref, delta, position) => {
-        if (setLayout) {
-          setLayout({
-            width: ref.style.width,
-            height: ref.style.height,
-            x: position.x,
-            y: position.y
-          });
-        }
-      }}
-    >
+    <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
       <div className="tracker-header">
         <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
           <Hourglass size={20} /> {t('modules.timer.title')}
         </h3>
-        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-          <button onClick={() => setIsPinned(!isPinned)}>
-            {isPinned ? <Pin size={18} /> : <PinOff size={18} />}
-          </button>
-          <button onClick={() => setIsMinimized(!isMinimized)}>
-            {isMinimized ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-          </button>
-          <button className="delete-btn" onClick={onClose} style={{ padding: '0 4px' }}>
-            <X size={18} />
-          </button>
-        </div>
+        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
+          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
       </div>
 
       {/* 2. ТЕЛО */}
-      <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)', justifyContent: 'center' }}>
+      <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)', justifyContent: 'center' }}>
         
         {/* Крупный циферблат */}
         <div style={{ 
@@ -143,13 +61,13 @@ export default function TimerModule({
           margin: '0 0 15px 0',
           letterSpacing: '2px'
         }}>
-          {formattedTime}
+          <span className="timer-time">{formattedTime}</span>
         </div>
 
         {/* Кнопки Плей/Пауза и Сброс */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '15px' }}>
           <button 
-            onClick={toggleTimer} 
+            onClick={handleToggle}
             className="sort-btn" 
             style={{ 
               flex: 1, margin: 0, display: 'flex', justifyContent: 'center', gap: '6px', 
@@ -174,6 +92,6 @@ export default function TimerModule({
         </div>
 
       </div>
-    </Rnd>
+    </BoardModule>
   );
 }

@@ -71,7 +71,7 @@ export class LockpickGame {
     this.container.innerHTML = `
       <div class="stage-container lockpick-stage">
         <div class="stage-header">
-          <h2 class="stage-title">🗝️ ${isEn ? 'Lockpicking' : 'Взлом замка'}</h2>
+          <h2 class="stage-title">${isEn ? 'Lockpicking' : 'Взлом замка'}</h2>
           <p class="stage-subtitle">${isEn ? 'Find the sweet spot angle and turn the cylinder completely (90°).' : 'Найдите правильный угол отмычки и поверните цилиндр до упора (90°).'}</p>
         </div>
 
@@ -92,9 +92,9 @@ export class LockpickGame {
         </div>
 
         <!-- Сенсорная педаль поворота для телефонов и планшетов -->
-        <div style="display: flex; justify-content: center; margin-top: 14px;">
+        <div class="turn-pedal">
           <button type="button" class="btn fantasy-btn primary" id="btnTouchTurn" style="min-width: 220px; padding: 12px 24px; font-size: 1rem;">
-            <span>⚙️</span> ${isEn ? 'Hold to turn' : 'Удерживайте для поворота'}
+            ${isEn ? 'Hold to turn' : 'Удерживайте для поворота'}
           </button>
         </div>
       </div>
@@ -106,7 +106,7 @@ export class LockpickGame {
   }
 
   setupCanvas() {
-    const size = Math.min(480, Math.min(window.innerWidth - 48, 480));
+    const size = Math.min(460, window.innerWidth - 48, Math.max(320, window.innerHeight - 332));
     const dpr = window.devicePixelRatio || 1;
 
     this.canvas.width = size * dpr;
@@ -612,6 +612,29 @@ export class LockpickGame {
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#090b0e';
     ctx.stroke();
+
+    // Tooling on the rotating plug makes small changes of angle visible.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217, 213, 203, .22)';
+    ctx.lineWidth = 1;
+    for (const fraction of [0.87, 0.9, 0.97]) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius * fraction, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const side of [-1, 1]) {
+      const sx = x + side * radius * 0.64;
+      ctx.fillStyle = '#20232a';
+      ctx.beginPath();
+      ctx.arc(sx, y, radius * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, y + 3);
+      ctx.lineTo(sx + 4, y - 3);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Замочная скважина в центре
     ctx.fillStyle = '#050608';

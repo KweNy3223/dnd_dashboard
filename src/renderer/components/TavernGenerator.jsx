@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Beer, 
@@ -39,50 +40,14 @@ import {
   REGIONAL_MENUS_EN
 } from '../data/tavernDataEn.js';
 
-export default function TavernGenerator() {
+export default function TavernGenerator({ onSendToNotes }) {
   const { t, language } = useTranslation();
   const isEn = language === 'en';
 
   const [selectedConcept, setSelectedConcept] = useState('any');
   const [selectedRegion, setSelectedRegion] = useState('any');
-  const [currentTavern, setCurrentTavern] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_tavern');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.name_en && parsed.patrons_en && parsed.keeper_en) {
-          return parsed;
-        }
-      }
-      return generateRandomTavern({ language });
-    } catch {
-      return generateRandomTavern({ language });
-    }
-  });
+  const [currentTavern, setCurrentTavern] = useActiveMaterial('taverns', () => generateRandomTavern({ language }));
   const [copied, setCopied] = useState(false);
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentTavern || !currentTavern.name_en || !currentTavern.patrons_en || !currentTavern.keeper_en) {
-      const updated = generateRandomTavern({
-        conceptId: currentTavern?.concept?.id || selectedConcept,
-        regionId: currentTavern?.region?.id || selectedRegion,
-        language
-      });
-      setCurrentTavern(updated);
-    }
-  }, [language]);
-
-  // Кеширование активной таверны
-  useEffect(() => {
-    if (currentTavern) {
-      try {
-        localStorage.setItem('dnd_active_tavern', JSON.stringify(currentTavern));
-      } catch (e) {
-        console.warn('Не удалось закешировать активную таверну', e);
-      }
-    }
-  }, [currentTavern]);
 
   // Спасброски Телосложения
   const [conRolls, setConRolls] = useState({});
@@ -137,22 +102,7 @@ export default function TavernGenerator() {
   };
 
   // Сохранённые таверны
-  const [savedTaverns, setSavedTaverns] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_taverns');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_taverns', JSON.stringify(savedTaverns));
-    } catch (e) {
-      console.warn('Не удалось сохранить таверны в localStorage', e);
-    }
-  }, [savedTaverns]);
+  const [savedTaverns, setSavedTaverns] = useWorkspaceEntry('materials', 'taverns');
 
   // Генерация таверны
   const handleGenerate = (forceRandom = false) => {
@@ -259,9 +209,9 @@ export default function TavernGenerator() {
   const tavEvent = isEn ? (currentTavern?.event_en || currentTavern?.event) : (currentTavern?.event_ru || currentTavern?.event);
 
   // Копирование в буфер
-  const handleCopy = () => {
+  const noteText = () => {
     if (!currentTavern) return;
-    const text = isEn ? [
+    return isEn ? [
       `🍺 TAVERN: "${tavName}" (${tavConceptName})`,
       `📍 Region: ${tavRegionName}`,
       `👤 Keeper: ${tavKeeper?.name} (${tavKeeper?.race}, ${tavKeeper?.gender}) — ${tavKeeper?.quirk}`,
@@ -282,7 +232,11 @@ export default function TavernGenerator() {
       `📜 Слух: «${tavRumor}»`,
       `⚡ Происшествие: ${tavEvent}`
     ].join('\n');
+  };
 
+  const handleCopy = () => {
+    const text = noteText();
+    if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -406,6 +360,10 @@ export default function TavernGenerator() {
                   title={isEn ? 'Copy description to clipboard' : 'Скопировать описание в буфер'}
                 >
                   {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                </button>
+                <button type="button" className="trials-btn secondary generator-send"
+                  onClick={() => onSendToNotes?.(noteText(), tavName)}>
+                  {t('search.sendNotes')}
                 </button>
               </div>
             </div>

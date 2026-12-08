@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
+import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { 
   Compass, 
@@ -27,56 +28,11 @@ export default function DungeonGenerator({ onSendToNotes }) {
   const isEn = language === 'en';
 
   const [selectedTheme, setSelectedTheme] = useState('any');
-  const [currentRoom, setCurrentRoom] = useState(() => {
-    try {
-      const cached = localStorage.getItem('dnd_active_room');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.title_en && parsed.architecture_en) {
-          return parsed;
-        }
-      }
-      return generateRandomDungeonRoom('any', { language });
-    } catch {
-      return generateRandomDungeonRoom('any', { language });
-    }
-  });
+  const [currentRoom, setCurrentRoom] = useActiveMaterial('rooms', () => generateRandomDungeonRoom('any', { language }));
 
-  const [savedRooms, setSavedRooms] = useState(() => {
-    try {
-      const saved = localStorage.getItem('dnd_saved_rooms');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [savedRooms, setSavedRooms] = useWorkspaceEntry('materials', 'rooms');
 
   const [copied, setCopied] = useState(false);
-
-  // Обновление локализованных полей при смене языка
-  useEffect(() => {
-    if (!currentRoom || !currentRoom.title_en || !currentRoom.architecture_en) {
-      setCurrentRoom(generateRandomDungeonRoom(selectedTheme, { language }));
-    }
-  }, [language]);
-
-  useEffect(() => {
-    if (currentRoom) {
-      try {
-        localStorage.setItem('dnd_active_room', JSON.stringify(currentRoom));
-      } catch (e) {
-        console.warn('Не удалось закешировать активную комнату', e);
-      }
-    }
-  }, [currentRoom]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('dnd_saved_rooms', JSON.stringify(savedRooms));
-    } catch (e) {
-      console.warn('Не удалось сохранить список комнат', e);
-    }
-  }, [savedRooms]);
 
   const handleGenerate = (forceRandom = false) => {
     const theme = forceRandom ? 'any' : selectedTheme;
@@ -253,11 +209,12 @@ export default function DungeonGenerator({ onSendToNotes }) {
                 </button>
                 <button 
                   type="button" 
-                  className="trials-btn secondary icon-btn"
+                  className="trials-btn secondary generator-send"
                   onClick={handleSendRoomToNotes}
                   title={isEn ? 'Send chamber description to DM Notes' : 'Отправить комнату в Заметки на Стол'}
                 >
                   <FileText size={17} />
+                  {t('search.sendNotes')}
                 </button>
                 <button 
                   type="button" 
