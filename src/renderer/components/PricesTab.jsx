@@ -113,7 +113,7 @@ export default function PricesTab() {
   const activeCategoryObj = categories.find((c) => c.id === activeCategory);
 
   return (
-    <div style={{ padding: '20px', color: 'var(--text-title)', maxWidth: '1100px', margin: '0 auto', height: 'calc(100vh - 40px)', overflowY: 'auto', boxSizing: 'border-box' }}>
+    <div className="ds-library ds-prices">
       
       {/* Заголовок со строкой поиска в шапке */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '15px', marginBottom: '20px' }}>
@@ -129,7 +129,7 @@ export default function PricesTab() {
       </div>
 
       {/* --- ГЛАВНЫЙ КОНТЕЙНЕР (Сайдбар + Таблица) --- */}
-      <div style={{ display: 'flex', gap: '25px', alignItems: 'flex-start' }}>
+      <div className="ds-index">
         
         {/* ЛЕВОЕ МЕНЮ (Сайдбар) */}
         <div style={{ 
@@ -146,7 +146,7 @@ export default function PricesTab() {
 
             return (
               <button
-                key={cat.id}
+                aria-pressed={isActive} key={cat.id}
                 onClick={() => {
                   setActiveCategory(cat.id);
                   if (cat.id === 'all') {
@@ -159,7 +159,7 @@ export default function PricesTab() {
                   justifyContent: 'space-between',
                   padding: '10px 14px',
                   backgroundColor: isActive ? 'var(--bg-module)' : 'transparent',
-                  color: isActive ? 'var(--accent-primary)' : (query && count === 0 ? 'rgba(255,255,255,0.25)' : 'var(--text-muted)'),
+                  color: isActive ? 'var(--accent-primary)' : ('var(--text-muted)'),
                   border: `1px solid ${isActive ? 'var(--accent-primary)' : 'var(--border-color)'}`,
                   borderRadius: '8px', 
                   cursor: 'pointer', 
@@ -179,7 +179,7 @@ export default function PricesTab() {
                   padding: '2px 7px', 
                   borderRadius: '10px', 
                   backgroundColor: isActive ? 'var(--accent-primary)' : 'rgba(255, 255, 255, 0.08)',
-                  color: isActive ? '#fff' : 'var(--text-muted)',
+                  color: isActive ? 'var(--on-accent)' : 'var(--text-muted)',
                   fontWeight: '600'
                 }}>
                   {count}
@@ -328,7 +328,7 @@ export default function PricesTab() {
                 const showCategoryBadge = activeCategory === 'all' || (query && searchScope === 'all');
 
                 return (
-                  <div key={item.id} className="price-row" style={{ padding: '12px 20px' }}>
+                  <div key={item.id} className="price-row" data-currency={item.currency} style={{ padding: '12px 20px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
                       <span style={{ fontSize: '15px', fontWeight: '500', color: 'var(--text-title)' }}>
                         {language === 'en' && item.name_en ? item.name_en : item.name}

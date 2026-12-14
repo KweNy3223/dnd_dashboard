@@ -1,7 +1,8 @@
+import {targetOptions} from '../workspace/combat.mjs';
 import React, { useId } from 'react';
 import BoardModule from './BoardModule.jsx';
 import { Sparkles, Plus, Trash2, Minus, FastForward } from 'lucide-react';
-import ModuleHeaderActions from './ModuleHeaderActions.jsx';
+import ModuleHeader from './ModuleHeader.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { remainingRounds, setEffectDuration } from '../workspace/combat.mjs';
 
@@ -23,6 +24,7 @@ export default function EffectTracker({
 }) {
 
   const { t } = useTranslation();
+  const options = targetOptions(participants);
   const targetsId = useId();
 
   // --- ФУНКЦИИ УПРАВЛЕНИЯ СПИСКОМ ---
@@ -37,6 +39,7 @@ export default function EffectTracker({
   const handleUpdateEffect = (id, field, value) => {
     setEffects(effects.map(effect => {
       if (effect.id !== id) return effect;
+      if (field==='target') return {...effect,target:value,targetId:options.find(o=>o.label===value)?.id};
       return field === 'duration' ? setEffectDuration(effect, value, round) : { ...effect, [field]: value };
     }));
   };
@@ -56,21 +59,17 @@ export default function EffectTracker({
   };
 
   return (
-    <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
+    <BoardModule className="ds-effects" {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
-      <div className="tracker-header">
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-          <Sparkles size={20} /> {t('modules.effects.title')}
-        </h3>
-        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
-          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
-      </div>
+      <ModuleHeader icon={Sparkles} title={t('modules.effects.title')}
+        summary={effects.map(effect => effect.name?.trim()).filter(Boolean).join(' · ')}
+        {...{isPinned, isMinimized, setIsPinned, setIsMinimized, onClose}}/>
 
       {/* 2. ТЕЛО */}
       <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)' }}>
         <datalist id={targetsId}>
-          {[...new Set(participants.map(participant => participant.name).filter(Boolean))].map(name => (
-            <option key={name} value={name} />
+          {options.map(option => (
+            <option key={option.id} value={option.label} />
           ))}
         </datalist>
         
@@ -90,7 +89,7 @@ export default function EffectTracker({
             const borderColor = isExpired ? 'var(--accent-red)' : 'var(--border-color)';
 
             return (
-              <div key={e.id} className="combat-effect">
+              <div key={e.id} tabIndex={-1} data-board-row={e.id} className="combat-effect">
                 <div className="combat-effect-fields">
                 
                 <input
@@ -177,7 +176,7 @@ export default function EffectTracker({
               flex: 1, margin: 0, padding: '8px 0', display: 'flex', alignItems: 'center', 
               justifyContent: 'center', gap: '6px', 
               backgroundColor: 'var(--accent-primary)', // Выделяем кнопку цветом
-              color: 'white'
+              color: 'var(--on-accent)'
             }}
           >
             <FastForward size={16} /> {t('modules.effects.nextRound')}

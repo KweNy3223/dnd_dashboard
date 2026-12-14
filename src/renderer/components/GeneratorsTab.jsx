@@ -1,3 +1,6 @@
+import {GeneratorNav} from './AppNavigation.jsx';
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -321,10 +324,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
       `🤫 Тайна: ${npcSecret}`
     ].join('\n');
 
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    copyText(text,setCopied,isEn);
   };
 
   const handleSendNpcToNotes = () => {
@@ -353,11 +353,12 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
 
   return (
     <div className="generators-container">
+      <GeneratorNav/>
       <div style={{ display: activeGenerator === 'npc' ? 'block' : 'none' }}>
         {/* Шапка раздела */}
         <div className="generators-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Sparkles size={26} color="#f2f3f5" />
+              <Sparkles size={26} color="var(--text-title)" />
               <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>{t('generators.npc.title')}</h2>
             </div>
             <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -434,6 +435,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
       </div>
 
       {/* Основная сетка: Карточка персонажа + Список сохраненных */}
+      <GeneratorTools kind="npcs"/>
       <div className="generators-main-layout">
         
         {/* Карточка текущего NPC */}
@@ -470,7 +472,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
                   onClick={toggleSaveCurrent}
                   title={isCurrentSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохраненных') : (isEn ? 'Bookmark NPC' : 'Сохранить NPC в список сессии')}
                 >
-                  {isCurrentSaved ? <BookmarkCheck size={18} color="#f2f3f5" /> : <Bookmark size={18} />}
+                  {isCurrentSaved ? <BookmarkCheck size={18} color="var(--text-title)" /> : <Bookmark size={18} />}
                 </button>
                 <button 
                   type="button" 
@@ -486,7 +488,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy description to clipboard' : 'Скопировать описание в буфер обмена'}
                 >
-                  {copied ? <Check size={18} color="#22c55e" /> : <Copy size={18} />}
+                  {copied ? <Check size={18} color="var(--initiative-hp-text)" /> : <Copy size={18} />}
                 </button>
               </div>
             </div>
@@ -495,7 +497,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
             <div className="npc-section-box voice-box">
               <div className="section-title-row">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Volume2 size={18} color="#f2f3f5" />
+                  <Volume2 size={18} color="var(--text-title)" />
                   <span className="section-title">{t('generators.npc.voiceSection')}</span>
                 </div>
                 <button 
@@ -534,7 +536,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
             <div className="npc-section-box">
               <div className="section-title-row">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Eye size={17} color="#38bdf8" />
+                  <Eye size={17} color="var(--initiative-ac-text)" />
                   <span className="section-title">{t('generators.npc.appearanceSection')}</span>
                 </div>
                 <button 
@@ -553,7 +555,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
             <div className="npc-section-box">
               <div className="section-title-row">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Brain size={17} color="#c084fc" />
+                  <Brain size={17} color="var(--arcane)" />
                   <span className="section-title">{t('generators.npc.motiveSection')}</span>
                 </div>
                 <button 
@@ -572,7 +574,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
                   <span className="section-content-text">{npcPersonality}</span>
                 </div>
                 <div>
-                  <span style={{ fontSize: '11px', color: '#f87171', textTransform: 'uppercase', fontWeight: 'bold' }}>{t('generators.npc.secret')} </span>
+                  <span style={{ fontSize: '11px', color: 'var(--accent-red)', textTransform: 'uppercase', fontWeight: 'bold' }}>{t('generators.npc.secret')} </span>
                   <span className="section-content-text">{npcSecret}</span>
                 </div>
               </div>
@@ -600,7 +602,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#f2f3f5" />
+              <Bookmark size={16} color="var(--text-title)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.npc.notepad', { count: savedNPCs.length })}
               </h4>
@@ -636,7 +638,7 @@ export default function GeneratorsTab({ onSendToInitiative, onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentNPC?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentNPC(item)}
+                    onClick={() => setCurrentNPC(item,'open')}
                   >
                     <span className="item-icon">{item.raceIcon}</span>
                     <div className="item-info">

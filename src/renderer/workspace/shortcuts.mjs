@@ -11,6 +11,7 @@ export const SECTION_ROUTES = {
 
 export const DEFAULT_SHORTCUTS = {
   search: 'Ctrl+KeyK',
+  addModule: 'Alt+KeyM',
   roll: 'Alt+KeyD',
   timer: 'Alt+KeyT',
   table: 'Alt+Digit1',

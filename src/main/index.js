@@ -29,16 +29,17 @@ function createWindow() {
   }
 
   const win = new BrowserWindow({
+    show: false,
     width: 1280,
     height: 880,
     minWidth: 1024,
     minHeight: 700,
-    backgroundColor: '#1e1f22',
+    backgroundColor: '#101418',
     title: 'DnD Dashboard — Master Suite',
     icon: iconPath,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#111214',
+      color: '#11121400',
       symbolColor: '#dbdee1',
       height: 60
     },
@@ -65,6 +66,10 @@ function createWindow() {
   const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
   const rendererUrl = devServerUrl ? new URL(devServerUrl).href : pathToFileURL(rendererPath).href;
   registerWorkspaceFiles(win, rendererUrl);
+  win.once('ready-to-show', () => {
+    win.maximize();
+    win.show();
+  });
   win.loadURL(rendererUrl);
 }
 

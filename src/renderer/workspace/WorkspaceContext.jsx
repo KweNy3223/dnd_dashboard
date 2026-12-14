@@ -1,11 +1,13 @@
+import {changeResult} from './generation.mjs';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { readWorkspace, writeWorkspace } from './storage.mjs';
-import { parseScene } from './scene.mjs';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { preview } from './restore.mjs';
+import { readWorkspace } from './storage.mjs';
+import { emptyWorkspace, parseScene, WORKSPACE_FORMAT } from './scene.mjs';
 
 const WorkspaceContext = createContext(null);
 const stored = {
   getItem: key => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value),
 };
 
 function resolve(value, previous) {
@@ -13,44 +15,124 @@ function resolve(value, previous) {
 }
 
 export function WorkspaceProvider({ children }) {
-  const [initial] = useState(() => readWorkspace(stored));
-  const current = useRef(initial.workspace);
-  const preserveStorage = useRef(initial.failed);
-  const [workspace, setWorkspace] = useState(initial.workspace);
-  const [error, setError] = useState(initial.failed ? 'readFailed' : null);
-  const [boardRevision, setBoardRevision] = useState(0);
+  const api = window.dashboardFiles;
+  const en = useTranslation().language === 'en';
+  const [workspace,setWorkspace] = useState(null);
+  const [recovering,setRecovering] = useState(false);
+  const [status,setStatus] = useState('saved');
+  const [error,setError] = useState(null);
+  const [boardRevision,setBoardRevision] = useState(0);
+  const state = useRef({current:null,dirty:false,blocked:false}).current;
+  const flush = useCallback(async () => {
+    clearTimeout(state.timer);
+    if (state.pending) await state.pending;
+    if (state.blocked) return false;
+    if (!state.dirty) return true;
+    if (state.pending) return state.pending;
+    state.pending = (async () => {
+      while (state.dirty) {
+        const value = state.current;
+        setStatus('saving');
+        const result = await api.writeWorkspace(value, false).catch(() => null);
+        if (!result?.saved) {
+          setError(result?.error || 'writeFailed');
+          setStatus('failed');
+          return false;
+        }
+        state.dirty = state.current !== value;
+      }
+      setError(null);
+      setStatus('saved');
+      return true;
+    })().finally(() => { state.pending = null; });
+    return state.pending;
+  }, [api,state]);
 
-  const updateWorkspace = useCallback((update, { restore = false, resetBoard = false } = {}) => {
-    const next = update(current.current);
-    if (next === current.current && !restore) return true;
-    if (!preserveStorage.current || restore) {
+  useEffect(() => {
+    let cancelled = false;
+    async function init() {
+      const result = await api.readWorkspace().catch(() => ({file:{error:true}}));
+      if (cancelled) return;
       try {
-        writeWorkspace(stored, next);
-        preserveStorage.current = false;
-        setError(null);
+        if (result.file) {
+          state.current = parseScene(result.file.text);
+          if (state.current.format !== WORKSPACE_FORMAT) throw Error();
+        } else {
+          const legacy = readWorkspace(stored);
+          state.current = legacy.workspace;
+          if (legacy.failed) throw Error();
+          state.dirty = true;
+          flush();
+        }
       } catch {
-        setError('writeFailed');
-        if (restore) return false;
+        state.blocked = true;
+        state.current = state.current?.format ? state.current : emptyWorkspace();
+        setError('readFailed');
+      }
+      setWorkspace(state.current);
+      if (state.blocked || result.interrupted) {
+        setStatus(state.blocked ? 'failed' : 'saved');
+        location.hash = '/settings';
+        setRecovering(true);
       }
     }
-    current.current = next;
+    init();
+    return () => {cancelled = true};
+  }, [api,state,flush]);
+
+  useEffect(() => api.onCloseRequest(async () => {
+    if (state.restoring) return api.closeResponse(false);
+    const ok = await flush();
+    api.closeResponse(ok || !state.dirty || window.confirm(en ?
+      'Changes could not be saved. Close and lose them?' : 'Изменения не сохранены. Закрыть и потерять их?'));
+  }),[api,en,flush,state]);
+
+  const updateWorkspace = useCallback((update, {resetBoard = false} = {}) => {
+    if (state.restoring) return false;
+    const next = update(state.current);
+    if (next === state.current) return true;
+    state.current = next;
+    state.dirty = true;
     setWorkspace(next);
-    if (resetBoard) setBoardRevision(previous => previous + 1);
+    if (!state.blocked) {
+      setStatus('dirty');
+      clearTimeout(state.timer);
+      state.timer = setTimeout(flush, 450);
+    }
+    if (resetBoard) setBoardRevision(prev => prev+1);
     return true;
-  }, []);
+  }, [state,flush]);
 
-  function importScene(text) {
-    const scene = parseScene(text);
-    return updateWorkspace(previous => ({ ...previous, ...scene }), { restore: true, resetBoard: true });
+  async function importScene(text) {
+    const {summary, merge} = preview(text,en);
+    if (state.restoring || !window.confirm(summary)) return false;
+    state.restoring = true;
+    try {
+      if (!state.blocked && !(await flush())) return false;
+      if (state.blocked && state.dirty && !window.confirm(en?'Discard unsaved recovery edits?':'Отменить несохранённые изменения режима восстановления?')) return false;
+      const next = merge(state.current);
+      setStatus('saving');
+      const result = await api.writeWorkspace(next,true).catch(() => null);
+      if (!result?.saved) {
+        setStatus('failed');
+        setError(state.blocked?'readFailed':result?.error || 'writeFailed');
+        return false;
+      }
+      setRecovering(false);
+      state.current = next;
+      state.dirty = state.blocked = false;
+      setWorkspace(next);
+      setError(null);
+      setStatus('saved');
+      setBoardRevision(prev => prev+1);
+      return true;
+    } finally {state.restoring = false;}
   }
-
-  const exportScene = () => JSON.stringify(current.current, null, 2);
-
-  return (
-    <WorkspaceContext.Provider value={{ workspace, updateWorkspace, importScene, exportScene, error, boardRevision }}>
-      {children}
-    </WorkspaceContext.Provider>
-  );
+  const exportScene = () => JSON.stringify(state.current);
+  if (!workspace) return null;
+  return <WorkspaceContext.Provider value={{workspace,updateWorkspace,importScene,exportScene,error,boardRevision,status,flush,recovering,setRecovering}}>
+    {children}
+  </WorkspaceContext.Provider>;
 }
 
 export function useWorkspace() {
@@ -76,7 +158,9 @@ export function useWorkspaceEntry(field, key) {
 }
 
 export function useActiveMaterial(kind, generate) {
-  const [saved, setSaved] = useWorkspaceEntry('activeMaterials', kind);
+  const {workspace,updateWorkspace}=useWorkspace();
+  const saved=workspace.activeMaterials[kind];
+  const setSaved=useCallback((item,mode)=>updateWorkspace(w=>changeResult(w,kind,item,mode)),[kind,updateWorkspace]);
   useEffect(() => {
     if (saved === null) setSaved(generate());
   }, [saved, setSaved, generate]);

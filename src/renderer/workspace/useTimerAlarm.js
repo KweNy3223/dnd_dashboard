@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { MAX_TIMER_MS } from './timer.mjs';
 
 function playAlarm() {
@@ -21,7 +21,16 @@ function playAlarm() {
   }
 }
 
-export function useTimerAlarm(board) {
+export function useTimerAlarm(board,revision) {
+  const [alarm,setAlarm] = useState(null);
+  const expired = alarm?.revision === revision && board.modules.find(m =>
+    m.id === alarm.id && m.type === 'timer' && m.data.timer?.remainingMs === 0 && m.data.timer.deadline === null);
+  useEffect(() => {
+    if (!alarm) return;
+    if (!expired) { setAlarm(null); return; }
+    const hide = setTimeout(() => setAlarm(null),12000);
+    return () => clearTimeout(hide);
+  },[alarm,Boolean(expired)]);
   const timers = board.modules.filter(module => Number.isSafeInteger(module.data.timer?.deadline));
   const deadlines = timers.map(module => module.id + ':' + module.data.timer.deadline).join(',');
   const updateTimer = board.updateModuleData;
@@ -31,6 +40,7 @@ export function useTimerAlarm(board) {
       return setTimeout(() => {
         updateTimer(module.id, previous => previous.timer?.deadline === deadline
           ? { timer: { remainingMs: 0, deadline: null } } : {});
+        setAlarm({id:module.id,revision});
         try {
           playAlarm();
         } catch {
@@ -39,5 +49,6 @@ export function useTimerAlarm(board) {
       }, Math.min(MAX_TIMER_MS, Math.max(0, deadline - Date.now())));
     });
     return () => watchers.forEach(clearTimeout);
-  }, [deadlines, updateTimer]);
+  }, [deadlines, updateTimer, revision]);
+  return {expired, dismissAlarm:() => setAlarm(null)};
 }

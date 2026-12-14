@@ -1201,36 +1201,6 @@ class AudioEngine {
     osc.stop(t + 0.42);
   }
 
-  // 13. Бросок кости d20 (стук кости по сукну стола)
-  playDiceRoll() {
-    if (this.muted) return;
-    this.ensureContext();
-    if (!this.ctx) return;
-
-    const t = this.ctx.currentTime;
-    const bounces = [0, 0.05, 0.11, 0.18];
-
-    bounces.forEach((delay, idx) => {
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = this.createNoiseBuffer(0.03);
-      if (!noise.buffer) return;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(500 + idx * 80, t + delay);
-      filter.Q.setValueAtTime(5, t + delay);
-
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.35 / (idx + 1), t + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.03);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      noise.start(t + delay);
-    });
-  }
-
   // --- ИТОГИ ИСПЫТАНИЯ ---
 
   // 14. Благородный триумфальный перезвон победы (органно-колокольный D&D аккорд)

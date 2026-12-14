@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -176,9 +178,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
       ].join('\n');
     }
 
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyText(text,setCopied,isEn);
   };
 
   const handleSendRosterToInitiative = () => {
@@ -288,7 +288,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Swords size={26} color="#f2f3f5" />
+          <Swords size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.encounters.title')}
           </h2>
@@ -385,6 +385,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
       </div>
 
       {/* Основная сетка */}
+      <GeneratorTools kind="encounters"/>
       <div className="generators-main-layout">
         
         {/* Карточка энкаунтера */}
@@ -400,7 +401,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                 <h3 className="npc-name">{encTitle}</h3>
                 <div className="npc-meta-row">
                   <span className="npc-tag highlight">{encTypeLabel}</span>
-                  <span className="npc-tag" style={{ color: '#38bdf8', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
+                  <span className="npc-tag" style={{ color: 'var(--initiative-ac-text)', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
                     {encBiomeLabel}
                   </span>
                   {currentEncounter.type === 'hazard' && (
@@ -428,7 +429,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                   onClick={toggleSaveEncounter}
                   title={isSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохраненных') : (isEn ? 'Bookmark encounter' : 'Сохранить энкаунтер')}
                 >
-                  <Bookmark size={17} color={isSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 {currentEncounter.type === 'combat' && (
                   <button 
@@ -455,7 +456,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                   onClick={handleCopy}
                   title={isEn ? 'Copy encounter to clipboard' : 'Скопировать энкаунтер'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button 
                   type="button" 
@@ -487,7 +488,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                 {/* Проверки и спасброски для игроков */}
                 <div>
                   <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 10px 0', fontSize: '14px', color: 'var(--text-title)' }}>
-                    <Dices size={16} color="#949ba4" />
+                    <Dices size={16} color="var(--text-muted)" />
                     {t('generators.encounters.checks')}
                   </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -531,7 +532,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                   </div>
 
                   <div style={{ backgroundColor: 'rgba(56, 189, 248, 0.08)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--initiative-ac-text)', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
                       <Brain size={16} /> {t('generators.encounters.countermeasures')}
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-title)', lineHeight: '1.4' }}>
@@ -546,7 +547,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
             {currentEncounter.type === 'event' && (
               <>
                 <div style={{ backgroundColor: 'var(--bg-app)', padding: '16px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: '12px', color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px', fontWeight: 'bold' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--initiative-ac-text)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px', fontWeight: 'bold' }}>
                     {isEn ? 'Setting & Situation:' : 'Обстановка и встреча:'}
                   </div>
                   <p style={{ margin: 0, color: 'var(--text-title)', fontSize: '15px', lineHeight: '1.5' }}>
@@ -555,7 +556,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                 </div>
 
                 <div style={{ backgroundColor: 'rgba(168, 85, 247, 0.08)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(168, 85, 247, 0.3)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#c084fc', fontWeight: 'bold', marginBottom: '6px', fontSize: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--arcane)', fontWeight: 'bold', marginBottom: '6px', fontSize: '14px' }}>
                     <HelpCircle size={16} /> {t('generators.encounters.dilemma')}
                   </div>
                   <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)', lineHeight: '1.5' }}>
@@ -564,7 +565,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                 </div>
 
                 <div style={{ backgroundColor: 'rgba(74, 222, 128, 0.08)', padding: '14px 16px', borderRadius: '8px', border: '1px solid rgba(74, 222, 128, 0.3)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#4ade80', fontWeight: 'bold', marginBottom: '4px', fontSize: '13px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--initiative-hp-text)', fontWeight: 'bold', marginBottom: '4px', fontSize: '13px' }}>
                     <Sparkles size={16} /> {t('generators.encounters.rewardOutcome')}
                   </div>
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-title)', lineHeight: '1.4' }}>
@@ -681,7 +682,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                               padding: '3px 8px', 
                               borderRadius: '4px',
                               backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                              color: '#38bdf8',
+                              color: 'var(--initiative-ac-text)',
                               fontSize: '13px',
                               fontWeight: 'bold'
                             }}>
@@ -694,7 +695,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                               padding: '3px 8px', 
                               borderRadius: '4px',
                               backgroundColor: 'rgba(74, 222, 128, 0.1)',
-                              color: '#4ade80',
+                              color: 'var(--initiative-hp-text)',
                               fontSize: '13px',
                               fontWeight: 'bold'
                             }}>
@@ -719,7 +720,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                   </div>
 
                   <div style={{ backgroundColor: 'rgba(56, 189, 248, 0.08)', padding: '14px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--initiative-ac-text)', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
                       <Brain size={16} /> {t('generators.encounters.tactics')}
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-title)', lineHeight: '1.4' }}>
@@ -737,7 +738,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.encounters.notepad', { count: savedEncounters.length })}
               </h4>
@@ -775,7 +776,7 @@ export default function EncounterGenerator({ onSendToInitiative, onSendToNotes }
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentEncounter?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentEncounter(item)}
+                    onClick={() => setCurrentEncounter(item,'open')}
                   >
                     <span className="item-icon">{getEmojiForType(item.type)}</span>
                     <div className="item-info">

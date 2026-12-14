@@ -1,9 +1,10 @@
 import React, { useId, useState } from 'react';
 import BoardModule from './BoardModule.jsx';
-import { Swords, Plus, ArrowDown10, Trash2, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
-import ModuleHeaderActions from './ModuleHeaderActions.jsx';
+import { healthShortcut } from './HealthDialog.jsx';
+import { HeartPulse, Shield, Swords, Plus, ArrowDown10, Trash2, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
+import ModuleHeader from './ModuleHeader.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-import { changeParticipant, COMBAT_LIMITS, initiativeOrder, orderedCombatants } from '../workspace/combat.mjs';
+import { hpMeter, changeParticipant, COMBAT_LIMITS, initiativeOrder, orderedCombatants } from '../workspace/combat.mjs';
 
 const participantRowStyle = {
   display: 'grid',
@@ -30,6 +31,7 @@ export default function InitiativeTracker({
   setParticipants, 
   combat,
   onStep,
+  onHealth,
   isPinned, 
   setIsPinned, 
   isMinimized, 
@@ -42,15 +44,30 @@ export default function InitiativeTracker({
 }) {
 
   const { t } = useTranslation();
+  const list = React.useRef(null);
+  const newParticipant = React.useRef(null);
   const [conditionsFor, setConditionsFor] = useState(null);
   const conditionsId = useId();
   const roster = orderedCombatants(participants);
   const active = roster.find(participant => participant.id === combat?.activeId);
+  React.useLayoutEffect(() => {
+    if (newParticipant.current !== participants.at(-1)?.id) return;
+    newParticipant.current = null;
+    const input = list.current.querySelector('.combat-participant:last-child .ds-person input');
+    input?.focus({preventScroll:true});
+    input?.scrollIntoView({block:'nearest'});
+  }, [participants]);
+
+  React.useLayoutEffect(() => {
+    list.current.querySelector('.combat-participant.active')?.scrollIntoView({block:'nearest'});
+  }, [active?.id, isMinimized]);
+
   const canGoBack = active && (combat.round > 1 || roster[0] !== active);
 
   // --- Функции управления списком ---
   const handleAddParticipant = () => {
     const newId = crypto.randomUUID();
+    newParticipant.current = newId;
     setParticipants([...participants, { id: newId, name: '', init: '', ac: '', hp: '', conditions: '' }]);
   };
 
@@ -67,15 +84,16 @@ export default function InitiativeTracker({
   };
 
   return (
-    <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
+    <BoardModule className="ds-initiative" {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
-      <div className="tracker-header">
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-          <Swords size={20} /> {t('modules.initiative.title')}
-        </h3>
-        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
-          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
-      </div>
+      <ModuleHeader icon={Swords} title={t('modules.initiative.title')}
+        summary={active && [t('combat.roundNumber', {round:combat.round}),active.name || t('combat.unnamed')].join(' · ')}
+        {...{isPinned, isMinimized, setIsPinned, setIsMinimized, onClose}}>
+        <button type="button" className="health-trigger" aria-label={t('health.title')} title={t('health.title')}
+          disabled={!participants.length} onClick={() => onHealth(active?.id ?? participants[0]?.id)}>
+          <HeartPulse size={17}/>
+        </button>
+      </ModuleHeader>
 
       {/* 2. ТЕЛО */}
       <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)' }}>
@@ -89,10 +107,10 @@ export default function InitiativeTracker({
             </> : t('combat.ready')}
           </span>
           <button type="button" className="workspace-icon-button" aria-label={t('combat.next')} title={t('combat.next')}
-            disabled={!roster.length} onClick={() => onStep(1)}><ChevronRight size={16} /></button>
+            disabled={!roster.length} onClick={() => onStep(1)}><span>{t('combat.next')}</span><ChevronRight size={16} /></button>
         </div>
         
-        <div style={{ 
+        <div ref={list} style={{
           flex: 1, 
           overflowY: 'auto', 
           overflowX: 'hidden', /* Жестко запрещаем горизонтальный ползунок */
@@ -102,19 +120,22 @@ export default function InitiativeTracker({
           gap: '8px', 
           marginBottom: '10px' 
         }}>
-          <div style={participantLabelsStyle} aria-hidden="true">
+          <div className="ds-columns" style={participantLabelsStyle} aria-hidden="true">
             <span style={{ textAlign: 'left', paddingLeft: '8px' }}>{t('modules.initiative.name')}</span>
             <span>{t('modules.initiative.init')}</span>
             <span>{t('modules.initiative.ac')}</span>
             <span>{t('modules.initiative.hp')}</span>
           </div>
-          {participants.map((p) => (
-            <div key={p.id} style={participantRowStyle} className={active === p ? 'combat-participant active' : 'combat-participant'}>
+          {participants.map((p,index) => (
+            <div key={p.id} tabIndex={-1} data-board-row={p.id} style={participantRowStyle} className={active === p ? 'combat-participant active' : 'combat-participant'}>
               
+              <div className="ds-person">
+              <span className="ds-avatar" data-hue={index%5} aria-hidden="true">{p.name?.trim()?.[0]?.toUpperCase()||<Shield size={15}/>}</span>
               <input
                 type="text"
                 placeholder={t('modules.initiative.name')}
                 aria-label={t('modules.initiative.name')}
+                title={p.name || undefined}
                 value={p.name}
                 onChange={(e) => handleUpdateParticipant(p.id, 'name', e.target.value)}
                 style={{ 
@@ -129,6 +150,7 @@ export default function InitiativeTracker({
                 }}
               />
               
+              </div>
               <input
                 type="number"
                 min={COMBAT_LIMITS.init[0]} max={COMBAT_LIMITS.init[1]}
@@ -172,12 +194,14 @@ export default function InitiativeTracker({
                 }}
               />
               
+              <div className="hp-cell">
               <input
                 type="number"
                 min={COMBAT_LIMITS.hp[0]} max={p.maxHp === '' ? COMBAT_LIMITS.hp[1] : p.maxHp ?? COMBAT_LIMITS.hp[1]}
                 placeholder={t('modules.initiative.hp')}
                 aria-label={t('modules.initiative.hpTitle')}
-                title={t('modules.initiative.hpTitle')}
+                title={t('modules.initiative.hpTitle') + ' · ' + t('health.hint')}
+                onKeyDown={event => healthShortcut(event, mode => onHealth(p.id,mode))}
                 value={p.hp ?? ''}
                 onChange={(e) => handleUpdateParticipant(p.id, 'hp', e.target.value)}
                 style={{ 
@@ -193,7 +217,9 @@ export default function InitiativeTracker({
                   textAlign: 'center' 
                 }}
               />
-              
+              {Number(p.maxHp)>0 && <small>/ {p.maxHp}</small>}
+              <HealthBar hp={p.hp} max={p.maxHp} />
+              </div>
               <button type="button" className={p.conditions?.trim() ? 'workspace-icon-button has-condition' : 'workspace-icon-button'}
                 aria-label={t('combat.conditions')} title={p.conditions?.trim() || t('combat.conditions')}
                 aria-expanded={conditionsFor === p.id}
@@ -228,4 +254,12 @@ export default function InitiativeTracker({
       </div>
     </BoardModule>
   );
+}
+
+function HealthBar({hp,max}) {
+  const meter=hpMeter(hp,max);
+  return meter && <div role="meter" aria-label="HP" aria-valuenow={Number(hp)} aria-valuemin={0} aria-valuemax={Number(max)}
+    title={hp+' / '+max} style={{height:5,borderRadius:4,overflow:'hidden',background:'var(--border-color)'}}>
+    <div style={{height:'100%',background:meter.color,width:meter.percent+'%'}} />
+  </div>;
 }

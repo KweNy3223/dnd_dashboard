@@ -1,4 +1,10 @@
 {
+  "quickDice": {
+    "title": "Быстрый бросок",
+    "roll": "Бросить {dice}",
+    "rollAgain": "Бросить {dice}. Последний результат: {value}",
+    "result": "На {dice} выпало {value}"
+  },
   "modules": {
     "actions": {
       "pin": "Закрепить",

@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { Emblem } from './BoardArt.jsx';
 import logoSvg from '../assets/logo.svg';
+import { useWorkspace } from '../workspace/WorkspaceContext.jsx';
+import { dieSound } from '../workspace/diceAudio.js';
+import { defaultDie } from '../workspace/dieStyle.mjs';
 import { audio } from '../trials/audio.js';
 import { dnd, TIER_PRESETS } from '../trials/dnd-engine.js';
 import { LockpickGame } from '../trials/games/lockpick.js';
@@ -38,6 +42,7 @@ const GAME_MODULES = {
 
 export default function TrialsTab({ onOpenSidebar }) {
   const { t, language } = useTranslation();
+  const { workspace } = useWorkspace();
   const isEn = language === 'en';
   const [currentGame, setCurrentGame] = useState('lockpick');
   const [isCurtainOpen, setIsCurtainOpen] = useState(false);
@@ -68,6 +73,8 @@ export default function TrialsTab({ onOpenSidebar }) {
 
   // Кубик d20 для Мастера
   const [d20Result, setD20Result] = useState(null);
+  const rollTimer = useRef(null);
+  const pickTimer = useRef(null);
   const [isRollingD20, setIsRollingD20] = useState(false);
 
   // Модальные окна
@@ -186,7 +193,8 @@ export default function TrialsTab({ onOpenSidebar }) {
       setPickDurability(0);
 
       if (remaining <= 0) {
-        setTimeout(() => {
+        clearTimeout(pickTimer.current);
+        pickTimer.current = setTimeout(() => {
           finishGame(false, { reason: 'picks_depleted' });
         }, 500);
         return false;
@@ -285,6 +293,9 @@ export default function TrialsTab({ onOpenSidebar }) {
   // Инициализация / смена мини-игры
   useEffect(() => {
     sessionStartTimeRef.current = performance.now();
+    clearTimeout(pickTimer.current);
+    clearInterval(rollTimer.current);
+    setIsRollingD20(false);
     setOutcome(null);
 
     if (activeGameInstanceRef.current && typeof activeGameInstanceRef.current.destroy === 'function') {
@@ -319,13 +330,23 @@ export default function TrialsTab({ onOpenSidebar }) {
   }, [currentGame, generateNewChallenge, tier, language]);
 
   // Бросок d20
+  useEffect(() => {
+    const sync = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    sync();
+    document.addEventListener('fullscreenchange',sync);
+    return () => {
+      document.removeEventListener('fullscreenchange',sync);
+      clearInterval(rollTimer.current);
+      clearTimeout(pickTimer.current);
+    };
+  }, []);
   const handleRollD20 = () => {
     if (isRollingD20) return;
     setIsRollingD20(true);
-    audio.playDiceRoll();
+    if (!isMuted) dieSound(workspace.preferences.die || defaultDie)?.();
 
     let count = 0;
-    const interval = setInterval(() => {
+    const interval = rollTimer.current = setInterval(() => {
       setD20Result(Math.floor(Math.random() * 20) + 1);
       count++;
       if (count >= 8) {
@@ -342,15 +363,13 @@ export default function TrialsTab({ onOpenSidebar }) {
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
     }
   };
 
   return (
-    <div className="trials-container">
+    <div className="trials-container" data-trial={currentGame}>
       {/* ================= ВЕРХНЯЯ ПОЛОСА МИНИ-ИГР ================= */}
       <div className="trials-nav-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -364,7 +383,9 @@ export default function TrialsTab({ onOpenSidebar }) {
               <Menu size={20} />
             </button>
           )}
-          <img src={logoSvg} alt="d20" style={{ width: '22px', height: '22px', opacity: 0.9 }} />
+          {workspace.preferences.interfaceStyle === 'fantasy'
+            ? <Emblem />
+            : <img src={logoSvg} alt="" width="22" height="22" style={{ flexShrink: 0, opacity: 0.9 }} />}
 
           <div className="trials-tabs-group">
             {Object.values(GAME_MODULES).map((g) => {
@@ -372,7 +393,7 @@ export default function TrialsTab({ onOpenSidebar }) {
               const isActive = currentGame === g.id;
               return (
                 <button
-                  key={g.id}
+                  key={g.id} title={t('trials.games.'+g.id)} aria-pressed={isActive}
                   type="button"
                   className={`trials-tab-btn ${isActive ? 'active' : ''}`}
                   onClick={() => setCurrentGame(g.id)}

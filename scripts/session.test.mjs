@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { applyLayout, captureLayout, switchScene } from '../src/renderer/workspace/campaigns.mjs';
 import { emptyWorkspace, parseScene } from '../src/renderer/workspace/scene.mjs';
 import { matchTerms, shortcutFromEvent, validShortcut } from '../src/renderer/workspace/shortcuts.mjs';
-import { adjustTimer, DEFAULT_TIMER, timeRemaining, toggleTimer } from '../src/renderer/workspace/timer.mjs';
-import { dragCardPosition, visibleLayout } from '../src/renderer/workspace/boardLayout.mjs';
+import { formatDuration, parseDuration, adjustTimer, DEFAULT_TIMER, timeRemaining, toggleTimer } from '../src/renderer/workspace/timer.mjs';
+import { initialLayout, dragCardPosition, visibleLayout } from '../src/renderer/workspace/boardLayout.mjs';
 
 const notes = { id: 1, type: 'notes', data: { text: 'Personal notes', layout: { x: 50, y: 80 } } };
 const sceneNotes = { id: 2, type: 'notes', data: { text: 'Scene notes', layout: { x: 0, y: 20 } } };
@@ -81,4 +81,65 @@ test('version 1 backups migrate to the current campaign and shortcut schema', ()
   assert.equal(decoded.version, emptyWorkspace().version);
   assert.deepEqual(decoded.shortcuts, shortcuts);
   assert.deepEqual(decoded.campaigns, []);
+});
+
+test('adding a floating module preserves existing windows and avoids overlap when space permits', () => {
+  const first = {type:'initiative',data:{layout:{x:100,y:100,width:360,height:450}}};
+  const existing = structuredClone(first);
+  const dice = initialLayout('dice',[first],{width:1280,height:800});
+  assert.deepEqual(first,existing);
+  assert.ok(dice.x>=460 && dice.x+dice.width<=1280 && dice.y+dice.height<=800);
+  const small = initialLayout('notes',[first],{width:300,height:270});
+  assert.deepEqual(small,{x:0,y:0,width:300,height:270});
+  const slots = JSON.parse(JSON.stringify(captureLayout([{type:'notes',data:{}}])));
+  assert.equal(applyLayout([notes],slots)[0].data.layout,undefined);
+});
+
+test('classic and fantasy layouts persist independently of the colour mode', () => {
+  const workspace = emptyWorkspace();
+  for (const interfaceStyle of ['classic', 'fantasy']) {
+    for (const isDarkTheme of [true, false]) {
+      Object.assign(workspace.preferences, {interfaceStyle,isDarkTheme});
+      assert.deepEqual(parseScene(JSON.stringify(workspace)).preferences,workspace.preferences);
+    }
+  }
+  workspace.preferences.interfaceStyle = 'unknown';
+  assert.throws(() => parseScene(JSON.stringify(workspace)), {code:'invalidScene'});
+});
+
+test('note titles survive export and import without changing older untitled notes', () => {
+  const workspace = emptyWorkspace();
+  workspace.modules = [notes, { id: 2, type: 'notes', data: {title: 'Тайны перевала', text: 'Ключ от башни'} }];
+  assert.deepEqual(parseScene(JSON.stringify(workspace)).modules, workspace.modules);
+  workspace.modules[1].data.title = 42;
+  assert.throws(() => parseScene(JSON.stringify(workspace)), {code:'invalidScene'});
+});
+
+test('resource counters round-trip and reject invalid amounts and duplicate IDs', () => {
+  const workspace = emptyWorkspace();
+  const counter = {id: 1, name: 'Spell slots', max: 4, value: 0};
+  const data = {counters:[counter]};
+  workspace.modules = [{id:1,type:'counters',data}];
+  assert.deepEqual(parseScene(JSON.stringify(workspace)).modules,workspace.modules);
+  for (const patch of [{value:-1},{max:0},{value:5},{value:0.1},{max:10000},{name:123}]) {
+    data.counters = [{...counter,...patch}];
+    assert.throws(() => parseScene(JSON.stringify(workspace)), {code:'invalidScene'});
+  }
+  data.counters = [counter,counter];
+  assert.throws(() => parseScene(JSON.stringify(workspace)), {code:'invalidScene'});
+});
+
+test('timer durations accept minutes or MM:SS up to one day and survive saving', () => {
+  for (const [value,ms] of [['1:35',95000],['0:01',1000],['5',300000],['1440:00',86400000]]) {
+    assert.equal(parseDuration(value),ms);
+    assert.equal(parseDuration(formatDuration(ms)),ms);
+  }
+  for(const text of ['0','00:00','1:67','-1','1440:01','42x']) assert.equal(parseDuration(text),null);
+  const w = emptyWorkspace();
+  w.modules = [{id:1,type:'timer',data:{title:'Turn',durationMs:95000,timer:{remainingMs:0,deadline:null}}}];
+  const saved = parseScene(JSON.stringify(w)).modules[0].data;
+  assert.equal(saved.title,'Turn');
+  assert.equal(toggleTimer(saved.timer,5000,saved.durationMs).deadline,100000);
+  w.modules[0].data.durationMs = 86400001;
+  assert.throws(() => parseScene(JSON.stringify(w)),{code:'invalidScene'});
 });

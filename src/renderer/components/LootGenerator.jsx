@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -29,7 +31,7 @@ export default function LootGenerator({ onSendToNotes }) {
     cp: { bg: 'rgba(184, 115, 51, 0.15)', border: 'rgba(184, 115, 51, 0.4)', text: '#d97706', label: isEn ? 'CP' : 'ММ' },
     sp: { bg: 'rgba(156, 163, 175, 0.15)', border: 'rgba(156, 163, 175, 0.4)', text: '#9ca3af', label: isEn ? 'SP' : 'СМ' },
     ep: { bg: 'rgba(16, 185, 129, 0.15)', border: 'rgba(16, 185, 129, 0.4)', text: '#10b981', label: isEn ? 'EP' : 'ЭМ' },
-    gp: { bg: 'rgba(250, 204, 21, 0.15)', border: 'rgba(250, 204, 21, 0.4)', text: '#facc15', label: isEn ? 'GP' : 'ЗМ' },
+    gp: { bg: 'rgba(250, 204, 21, 0.15)', border: 'rgba(250, 204, 21, 0.4)', text: 'var(--accent-gold)', label: isEn ? 'GP' : 'ЗМ' },
     pp: { bg: 'rgba(224, 231, 255, 0.15)', border: 'rgba(224, 231, 255, 0.4)', text: '#818cf8', label: isEn ? 'PP' : 'ПМ' }
   };
 
@@ -125,9 +127,7 @@ export default function LootGenerator({ onSendToNotes }) {
       `👑 ИТОГОВАЯ ЦЕННОСТЬ: ~${currentLoot.totalValueGp} ЗМ (доля каждого из ${partyCount} игр.: ~${perPlayerGp} ЗМ)`
     ].join('\n');
 
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyText(text,setCopied,isEn);
   };
 
   const handleSendLootToNotes = () => {
@@ -181,7 +181,7 @@ export default function LootGenerator({ onSendToNotes }) {
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Gem size={26} color="#f2f3f5" />
+          <Gem size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.loot.title')}
           </h2>
@@ -258,6 +258,7 @@ export default function LootGenerator({ onSendToNotes }) {
       </div>
 
       {/* Основная сетка: Карточка лута слева (1fr) + Записная книжка справа (320px) */}
+      <GeneratorTools kind="loots"/>
       <div className="generators-main-layout">
         
         {/* Карточка сокровищ */}
@@ -286,7 +287,7 @@ export default function LootGenerator({ onSendToNotes }) {
                   onClick={toggleSaveLoot}
                   title={isSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохраненных') : (isEn ? 'Bookmark loot' : 'Сохранить сокровища')}
                 >
-                  <Bookmark size={17} color={isSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 <button 
                   type="button" 
@@ -303,7 +304,7 @@ export default function LootGenerator({ onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy treasure to clipboard' : 'Скопировать сокровища'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button 
                   type="button" 
@@ -364,7 +365,7 @@ export default function LootGenerator({ onSendToNotes }) {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '4px 0 10px 0' }}>
                 <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Gem size={16} color="#38bdf8" />
+                  <Gem size={16} color="var(--initiative-ac-text)" />
                   {t('generators.loot.gems')}
                 </h4>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -425,7 +426,7 @@ export default function LootGenerator({ onSendToNotes }) {
             {/* Блок магических предметов */}
             <div>
               <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 10px 0', fontSize: '14px', color: 'var(--text-title)' }}>
-                <Sparkles size={16} color="#949ba4" />
+                <Sparkles size={16} color="var(--text-muted)" />
                 {t('generators.loot.magic')}
               </h4>
 
@@ -461,7 +462,7 @@ export default function LootGenerator({ onSendToNotes }) {
                             padding: '2px 8px', 
                             borderRadius: '4px', 
                             backgroundColor: (mRarity === 'Rare' || mRarity === 'Редкий' || mRarity === 'Very Rare') ? 'rgba(56, 189, 248, 0.2)' : 'rgba(250, 204, 21, 0.15)',
-                            color: (mRarity === 'Rare' || mRarity === 'Редкий' || mRarity === 'Very Rare') ? '#38bdf8' : '#facc15',
+                            color: (mRarity === 'Rare' || mRarity === 'Редкий' || mRarity === 'Very Rare') ? 'var(--initiative-ac-text)' : 'var(--accent-gold)',
                             fontWeight: 'bold'
                           }}>
                             {mRarity}
@@ -484,7 +485,7 @@ export default function LootGenerator({ onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.loot.notepad', { count: savedLoots.length })}
               </h4>
@@ -521,7 +522,7 @@ export default function LootGenerator({ onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentLoot?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentLoot(item)}
+                    onClick={() => setCurrentLoot(item,'open')}
                   >
                     <span className="item-icon">💎</span>
                     <div className="item-info">

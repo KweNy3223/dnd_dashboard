@@ -12,12 +12,26 @@
 
 ---
 
+## [Download DnD Dashboard 2.3.0 for Windows x64](https://github.com/KweNy3223/dnd_dashboard/releases/download/v2.3.0/DnD.Dashboard.Setup.2.3.0.exe)
+
+The app opens maximized. Choose Classic with top tabs or Dark Fantasy with a sidebar in Settings. Both layouts support light and dark modes.
+
+![DM Table in Dark Fantasy](docs/screenshots/fantasy.png)
+
+### Quick start
+
+- Press **Alt+M** to add a module. The grid button above the trash can arranges windows around pinned cards.
+- **Alt+D** rolls a d20. Open **Settings → Dice** to choose from six presets, customize colors or adjust animation and sound. Dice sounds are off by default.
+- **Ctrl+K** searches tools and materials. Use Campaigns to organize scenes, keep a journal and save table layouts.
+- Before upgrading, export your data as JSON in Settings. On first launch, 2.3.0 migrates your previous save from the same profile to a local `workspace.json` file. Find backups under **Settings → Previous versions**.
+
 ## ✨ Features
 
 ### 🎲 DM Table
 A modular workspace where each tool is a draggable, resizable card with persistent state and layout:
 - **Initiative Tracker** — tracks initiative order, AC, current/max HP, and conditions.
-- **Dice Roller** — roll any formula (`5d8 + 4`, `2d20kh1`) with roll history.
+- **Dice Roller** — choose a die, quantity and modifier, then review the roll history.
+- **Tasks and resource counters** — track objectives, spell slots and supplies.
 - **Scratchpad (Notes)** — quick notes with autosave, JSON scene export & import.
 - **Session Timer** — countdown timer with audio alert.
 - **Effect Tracker** — track spell concentration and condition durations round by round.
@@ -71,8 +85,8 @@ Five physical mini-games for roleplaying skill checks instead of flat d20 rolls,
 ---
 
 ## 🎨 Design System
-- **Modern Dark Theme:** Deep slate `#1e1f22`, card surfaces `#2b2d31`, clean typography.
-- **Frameless Dark Titlebar:** native Windows controls overlay integrated directly into the top navigation.
+- **Classic dark theme:** Deep slate `#1e1f22`, card surfaces `#2b2d31`, clean typography.
+- **Window controls:** native Windows controls overlay integrated directly into the top navigation.
 - **Bilingual Interface:** Automatic system language detection (`ru` for Russian OS, `en` for all other languages) with instant manual switching in Settings.
 
 ---
@@ -85,7 +99,7 @@ Five physical mini-games for roleplaying skill checks instead of flat d20 rolls,
 - **React Router 7** — Fluid tab-based navigation.
 - **react-rnd** — Free-form draggable and resizable DM Table cards.
 - **lucide-react** — Minimalist fantasy & tabletop iconography.
-- **Web Audio API** — Real-time procedural audio synthesis for all skill trials (zero static audio files).
+- **Web Audio API** — Procedural trial effects and [recorded dice rolls by Wuzzy](src/renderer/assets/dice-audio.md) (CC0).
 - **Pure CSS3** — Handcrafted modern dark design system without bulky external UI frameworks.
 
 ---
@@ -93,7 +107,7 @@ Five physical mini-games for roleplaying skill checks instead of flat d20 rolls,
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (version 18 or higher)
+- [Node.js](https://nodejs.org/) (22.12 or later)
 - npm / yarn
 
 ### Installation & Development
@@ -118,7 +132,7 @@ npm run build:win
 ---
 
 ## 📦 Releases & Downloads
-Prebuilt Windows `.exe` installers are available under the [Releases](https://github.com/KweNy3223/dnd_dashboard/releases) tab. No Node.js or installation steps required!
+Prebuilt Windows `.exe` installers are available under the [Releases](https://github.com/KweNy3223/dnd_dashboard/releases) tab. Run the installer to get started. Node.js is only required for development.
 
 ---
 

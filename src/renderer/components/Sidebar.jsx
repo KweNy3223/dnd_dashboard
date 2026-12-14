@@ -19,6 +19,25 @@ import logoSvg from '../assets/logo.svg';
 
 export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme, onSearch }) {
   const location = useLocation();
+  const closeButton = React.useRef(null);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement;
+    closeButton.current?.focus({preventScroll:true});
+    const escape = event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        closeButton.current?.click();
+      }
+    };
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('keydown', escape, true);
+      if (document.activeElement === document.body || document.activeElement?.closest('.app-sidebar')) {
+        previous?.focus({preventScroll:true});
+      }
+    };
+  }, [isOpen]);
   const { t } = useTranslation();
 
   return (
@@ -41,7 +60,9 @@ export default function Sidebar({ isOpen, onClose, isDarkTheme, onToggleTheme, o
           </div>
           <button 
             type="button" 
-            className="sidebar-close-btn" 
+            className="sidebar-close-btn"
+            ref={closeButton}
+            aria-label={t('sidebar.closeMenu')}
             onClick={onClose} 
             title={t('sidebar.closeMenu')}
           >

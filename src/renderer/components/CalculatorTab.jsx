@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calculator } from 'lucide-react'; // Импортируем иконку
+import { Coins, Calculator } from 'lucide-react'; // Импортируем иконку
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 
 const currencyKeys = {
@@ -42,13 +42,17 @@ export default function CalculatorTab() {
   };
 
   return (
-    <div style={{ padding: '20px', color: 'var(--text-title)', maxWidth: '900px', margin: '0 auto', height: 'calc(100vh - 40px)', overflowY: 'auto', boxSizing: 'border-box' }}>
+    <div className="ds-library ds-calculator">
       
       {/* Заголовок с иконкой */}
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 20px 0' }}>
         <Calculator size={28} color="var(--accent-primary)" />
         {t('calculator.title')}
       </h2>
+      <section className="ds-total">
+        <Coins size={36}/>
+        <div><small>{t('calculator.totalValue')}</small><output>{totalEquivalents.gp.toLocaleString(undefined,{maximumFractionDigits:2})} {t('calculator.gp')}</output></div>
+      </section>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         
@@ -56,10 +60,10 @@ export default function CalculatorTab() {
           <h3 style={{ margin: '0 0 15px 0', color: 'var(--text-title)' }}>{t('calculator.enterCoins')}</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px' }}>
             {['pp', 'gp', 'ep', 'sp', 'cp'].map((coin) => (
-              <div key={coin} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t(currencyKeys[coin])}</label>
+              <div className="ds-money" data-coin={coin} key={coin} style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                <label htmlFor={"money-"+coin} style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{t(currencyKeys[coin])}</label>
                 <input 
-                  type="number" 
+                  id={"money-"+coin} type="number"
                   min="0"
                   placeholder="0"
                   value={loot[coin]}

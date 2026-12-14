@@ -84,3 +84,56 @@ export function changeParticipant(participant, field, value) {
   if (field === 'maxHp' && next !== '' && Number(updated.hp) > next) updated.hp = next;
   return updated;
 }
+
+export function hpMeter(hp,max) {
+  if (combatNumber('hp',hp)==='' || !(Number(max)>0)) return null;
+  const percent = Math.max(0,Math.min(100,Number(hp)*100/Number(max)));
+  return {percent,color:percent>50?'#22c55e':percent>20?'#eab308':'#ef4444'};
+}
+
+export function targetOptions(participants) {
+  return participants.map((p,i)=>({id:p.id,label:(p.name || '—') + ' · #' + (i+1)}));
+}
+
+export function syncLinks(modules, reset=false) {
+  const roster = reset ? [] : modules.find(m=>m.type==='initiative')?.data.participants || [];
+  const options = targetOptions(roster);
+  return modules.map(m=>{
+    const data=m.data;
+    if (m.type==='bossTracker' && data.participantId!=null && !roster.some(p=>p.id===data.participantId))
+      return {...m,data:{...data,participantId:undefined}};
+    if (m.type!=='effects' || !data.effects) return m;
+    const effects=data.effects.map(e=>{
+      if (e.targetId==null) return e;
+      const match=options.find(o=>o.id===e.targetId);
+      return {...e,targetId:match?.id,target:match?.label || ''};
+    });
+    return {...m,data:{...data,effects}};
+  });
+}
+
+// Unset maximums stay unset unless the user explicitly supplies one.
+export function previewHealth(target, mode, amount, maximum = target.maxHp) {
+  const hp = combatNumber('hp',target.hp);
+  const maxHp = combatNumber('maxHp',mode === 'set' ? maximum : target.maxHp);
+  if (!['heal','damage','set'].includes(mode) || (mode !== 'set' && hp === '')) return null;
+  if (!/^\d+$/.test(String(amount)) || Number(amount) > COMBAT_LIMITS.hp[1]) return null;
+  if (mode === 'set' && maximum != null && maximum !== '' &&
+      (!/^\d+$/.test(String(maximum)) || Number(maximum) > COMBAT_LIMITS.maxHp[1])) return null;
+  const n = Number(amount);
+  const desired = mode === 'set' ? n : mode === 'heal' ? hp + n : hp - n;
+  const next = changeParticipant({hp,maxHp}, 'hp', desired);
+  return {hp:next.hp, maxHp, delta:hp === '' ? null : next.hp-hp};
+}
+
+export function applyHealth(modules, moduleId, participantId, {hp,maxHp}) {
+  return modules.map(item => {
+    if (item.id !== moduleId) return item;
+    if (item.type === 'bossTracker') {
+      return {...item,data:{...item.data,bossData:{...item.data.bossData,currentHp:hp,maxHp}}};
+    }
+    if (item.type !== 'initiative') return item;
+    const participants = item.data.participants.map(p => p.id === participantId ? {...p,hp,maxHp} : p);
+    return {...item,data:{...item.data,participants}};
+  });
+}

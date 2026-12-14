@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
 import BoardModule from './BoardModule.jsx';
-import { Skull, Heart, Shield, Zap, ChevronDown, Check, Link2 } from 'lucide-react';
-import ModuleHeaderActions from './ModuleHeaderActions.jsx';
+import { healthShortcut } from './HealthDialog.jsx';
+import { HeartPulse, Skull, Heart, Shield, Zap, ChevronDown, Check, Link2 } from 'lucide-react';
+import ModuleHeader from './ModuleHeader.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-import { changeParticipant, combatNumber, orderedCombatants } from '../workspace/combat.mjs';
+import { targetOptions, changeParticipant, combatNumber, orderedCombatants } from '../workspace/combat.mjs';
 
 const legendaryCounters = [
   { field: 'legResistances', label: 'legendaryResistances', Icon: Shield },
@@ -18,6 +19,7 @@ export default function BossTracker({
   participantId,
   setParticipantId,
   onParticipantChange,
+  onHealth,
   isPinned, 
   setIsPinned, 
   isMinimized, 
@@ -36,6 +38,8 @@ export default function BossTracker({
   const currentHp = combatNumber('hp', participant ? participant.hp : bossData.currentHp);
   const maxHp = combatNumber('maxHp', participant ? participant.maxHp : bossData.maxHp);
   const name = participant ? participant.name : bossData.name;
+
+  const adjust = mode => onHealth(participant, {name, hp:currentHp, maxHp}, mode);
 
   function chooseParticipant(id) {
     setParticipantId(id);
@@ -74,13 +78,12 @@ export default function BossTracker({
   return (
     <BoardModule className="boss-card" {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
       {/* 1. ШАПКА */}
-      <div className="tracker-header">
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, color: 'var(--accent-red)' }}>
-          <Skull size={20} /> {t('modules.boss.title')}
-        </h3>
-        <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
-          setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
-      </div>
+      <ModuleHeader icon={Skull} title={t('modules.boss.title')}
+        summary={[name || t('modules.boss.title'), currentHp + ' / ' + maxHp].join(' · ')}
+        {...{isPinned, isMinimized, setIsPinned, setIsMinimized, onClose}}>
+        <button type="button" className="health-trigger" aria-label={t('health.title')} title={t('health.title')}
+          onClick={() => adjust()}><HeartPulse size={17}/></button>
+      </ModuleHeader>
 
       {/* 2. ТЕЛО */}
       <div className={`tracker-body boss-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined}>
@@ -105,7 +108,7 @@ export default function BossTracker({
               {roster.map(item => (
                 <li key={item.id}>
                   <button type="button" aria-pressed={participant === item} onClick={() => chooseParticipant(item.id)}>
-                    <span>{item.name || t('combat.unnamed')}</span>
+                    <span>{targetOptions(participants).find(o=>o.id===item.id)?.label}</span>
                     {participant === item && <Check size={14} aria-hidden="true" />}
                   </button>
                 </li>
@@ -135,6 +138,7 @@ export default function BossTracker({
               <input 
                 type="number" 
                 aria-label={t('combat.currentHp')} min="0" max={maxHp === '' ? 99999 : maxHp}
+                title={t('health.hint')} onKeyDown={event => healthShortcut(event, adjust)}
                 value={currentHp}
                 onChange={(e) => updateData('currentHp', e.target.value)}
               />

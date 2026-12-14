@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import BoardModule from './BoardModule.jsx';
 import { StickyNote, Save, FolderOpen, Trash2 } from 'lucide-react';
-import ModuleHeaderActions from './ModuleHeaderActions.jsx';
+import ModuleHeader from './ModuleHeader.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-export default function NotepadModule({ onClose, text, setText, isPinned, setIsPinned, isMinimized, setIsMinimized, snapToGrid, front, onActivate, layout, setLayout }) {
+export default function NotepadModule({ onClose, title, setTitle, text, setText, replaceText, isPinned, setIsPinned, isMinimized, setIsMinimized, snapToGrid, front, onActivate, layout, setLayout }) {
 
   const { t } = useTranslation();
   const [fileError, setFileError] = useState(null);
@@ -15,7 +15,10 @@ export default function NotepadModule({ onClose, text, setText, isPinned, setIsP
     try {
       const result = load ? await window.dashboardFiles.openNote() : await window.dashboardFiles.saveNote(text);
       if (result?.error) setFileError(result.error);
-      if (load && result?.text !== undefined) setText(result.text);
+      if (load && result?.text !== undefined && result.text !== text) {
+        if (text) replaceText(result.text, 'replaced');
+        else setText(result.text);
+      }
     } catch {
       setFileError(load ? 'fileReadFailed' : 'fileWriteFailed');
     } finally {
@@ -24,19 +27,17 @@ export default function NotepadModule({ onClose, text, setText, isPinned, setIsP
   }
 
   return (
-    <BoardModule {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
-        <div className="tracker-header">
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-                <StickyNote size={20} /> {t('modules.notes.title')}
-            </h3>
-            <ModuleHeaderActions isPinned={isPinned} isMinimized={isMinimized}
-              setIsPinned={setIsPinned} setIsMinimized={setIsMinimized} onClose={onClose} />
-        </div>
+    <BoardModule className="ds-notes" {...{ layout, setLayout, snapToGrid, isPinned, isMinimized, front, onActivate }}>
+      <ModuleHeader icon={StickyNote} title={title || t('modules.notes.title')}
+        summary={title || text.trim().split('\n', 1)[0]}
+        rename={{label:t('search.rename'),value:title,save:setTitle}}
+        {...{isPinned, isMinimized, setIsPinned, setIsMinimized, onClose}}/>
 
       <div className={`tracker-body ${isMinimized ? 'collapsed' : ''}`} inert={isMinimized || undefined} style={{ display: 'flex', flexDirection: 'column', height: 'calc(100% - 40px)' }}>
         <div className="tracker-body-inner" style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1, height: '100%' }}>
           
           <textarea
+            aria-label={title || t('modules.notes.title')}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={t('modules.notes.placeholder')}
@@ -63,7 +64,7 @@ export default function NotepadModule({ onClose, text, setText, isPinned, setIsP
             <button className="sort-btn" onClick={() => transferNote(true)} disabled={filesBusy} style={{ flex: 1, margin: 0, padding: '8px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
               <FolderOpen size={16} /> {t('modules.notes.load')}
             </button>
-            <button className="sort-btn" onClick={() => setText('')} style={{ flex: 1, margin: 0, padding: '8px 0', backgroundColor: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+            <button className="sort-btn" disabled={!text || filesBusy} onClick={() => replaceText('', 'erased')} style={{ flex: 1, margin: 0, padding: '8px 0', backgroundColor: 'var(--bg-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
               <Trash2 size={16} /> {t('modules.notes.clear')}
             </button>
           </div>

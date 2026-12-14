@@ -1,3 +1,7 @@
+import {useWorkspaceEntry} from '../workspace/WorkspaceContext.jsx';
+import DieOptions from './DieOptions.jsx';
+import SceneArt from './SceneArt.jsx';
+import {Recovery} from './Recovery.jsx';
 import React from 'react';
 import { Settings, Moon, Sun, Save, FolderOpen, Globe } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -12,15 +16,30 @@ export default function SettingsTab({
   onLoad,
   filesBusy
 }) {
-  const { t, languageMode, setLanguageMode } = useTranslation();
+  const { t, language, languageMode, setLanguageMode } = useTranslation();
 
+  const [style,setStyle]=useWorkspaceEntry('preferences','interfaceStyle');
+  const en=language==='en';
   return (
     <div className="workspace-page settings-page">
       <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
         <Settings size={24} /> {t('settings.title')}
       </h2>
       
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+      <div className="ds-preferences">
+        <h4 id="style-title">{en?'Interface style':'Стиль интерфейса'}</h4>
+        <div className="ds-swatches" role="group" aria-labelledby="style-title">
+          <button type="button" aria-pressed={style!=='fantasy'} onClick={()=>setStyle('classic')}>
+            <div className="classic-preview" aria-hidden="true"><i/><i/><i/><i/></div>
+            <span>{en?'Classic':'Классика'}</span>
+            <small>{en?'Top navigation':'Верхние вкладки'}</small>
+          </button>
+          <button type="button" aria-pressed={style==='fantasy'} onClick={()=>setStyle('fantasy')}>
+            <SceneArt mode={isDarkTheme?0:2}/>
+            <span>{isDarkTheme?'Dark Fantasy':en?'Light atlas':'Светлый атлас'}</span>
+            <small>{en?'Side navigation':'Боковая панель'}</small>
+          </button>
+        </div>
         
         {/* --- НАСТРОЙКА 0: ЯЗЫК --- */}
         <div style={{ 
@@ -75,7 +94,7 @@ export default function SettingsTab({
           <label className="toggle-switch">
             <input 
               type="checkbox" 
-              checked={isDarkTheme} 
+              aria-label={t('settings.appearance')} checked={isDarkTheme}
               onChange={(e) => setIsDarkTheme(e.target.checked)} 
             />
             <span className="slider"></span>
@@ -101,12 +120,17 @@ export default function SettingsTab({
           <label className="toggle-switch">
             <input 
               type="checkbox" 
-              checked={snapToGrid} 
+              aria-label={t('settings.snapGrid')} checked={snapToGrid}
               onChange={(e) => setSnapToGrid(e.target.checked)} 
             />
             <span className="slider"></span>
           </label>
         </div>
+
+        <section className="dice-preferences">
+          <h4>{en?'Dice':'Кубики'}</h4>
+          <DieOptions/>
+        </section>
 
         {/* --- НАСТРОЙКА 3: УПРАВЛЕНИЕ ФАЙЛАМИ --- */}
         <div style={{ 
@@ -146,7 +170,7 @@ export default function SettingsTab({
                 gap: '6px', 
                 padding: '8px 16px',
                 backgroundColor: 'var(--accent-primary)', /* Выделяем главную кнопку */
-                color: '#fff'
+                color: 'var(--on-accent)'
               }}
             >
               <Save size={16} /> {t('common.save')}
@@ -154,6 +178,7 @@ export default function SettingsTab({
           </div>
         </div>
 
+        <Recovery />
         <ShortcutSettings />
       </div>
     </div>

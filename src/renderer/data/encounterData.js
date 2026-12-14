@@ -249,6 +249,8 @@ export const TRAVEL_EVENTS_BY_BIOME = {
 };
 
 // 3. БОЕВЫЕ МОНСТРЫ (Combat)
+const FOREST_GOBLIN = { name: 'Гоблин-лучник', cr: '1/4', xp: 50, ac: 15, hp: 7, role: 'Застрельщик' };
+
 export const MONSTERS_BY_BIOME = {
   mountain: [
     { name: 'Огр-камнеметатель', cr: '2', xp: 450, ac: 11, hp: 59, role: 'Дальнобойный гигант' },
@@ -257,7 +259,7 @@ export const MONSTERS_BY_BIOME = {
     { name: 'Горный великан (Хилл джайент)', cr: '5', xp: 1800, ac: 13, hp: 105, role: 'Крушитель' }
   ],
   forest: [
-    { name: 'Гоблин-лучник', cr: '1/4', xp: 50, ac: 15, hp: 7, role: 'Застрельщик' },
+    FOREST_GOBLIN,
     { name: 'Волк', cr: '1/4', xp: 50, ac: 13, hp: 11, role: 'Стайный зверь' },
     { name: 'Лютый волк', cr: '1', xp: 200, ac: 14, hp: 37, role: 'Вожак стаи' },
     { name: 'Медвежатник (Багбир)', cr: '1', xp: 200, ac: 16, hp: 27, role: 'Громила' },
@@ -287,6 +289,15 @@ export const MONSTERS_BY_BIOME = {
     { name: 'Горгулья', cr: '2', xp: 450, ac: 15, hp: 52, role: 'Каменная засада' },
     { name: 'Призрак (Спектр)', cr: '1', xp: 200, ac: 12, hp: 22, role: 'Бесплотный пожиратель' }
   ]
+};
+
+const GOBLIN_SIEGE = {
+  title_ru: 'Гоблины и осадная катапульта',
+  title_en: 'Goblins and a Siege Catapult',
+  complication_ru: 'На лесной поляне у дороги стоит осадная катапульта. Телеги и ящики вокруг неё служат укрытием.',
+  complication_en: 'A siege catapult stands in a woodland clearing beside the road. Carts and crates around it provide cover.',
+  tactics_ru: 'Трое гоблинов-лучников держатся у катапульты. Если герои обходят поляну, гоблины отходят к деревьям.',
+  tactics_en: 'Three goblin archers stay near the catapult. If the party circles the clearing, the goblins fall back to the trees.'
 };
 
 export const XP_THRESHOLDS = {
@@ -484,51 +495,39 @@ export function generateRandomEncounter(type = 'any', biome = 'any', partySize =
   // 3. БОЕВАЯ СТЫЧКА (Combat)
   const poolRu = MONSTERS_BY_BIOME[chosenBiome] || MONSTERS_BY_BIOME.forest;
   const poolEn = MONSTERS_EN[chosenBiome] || MONSTERS_EN.forest;
-  const leadIdx = Math.floor(Math.random() * poolRu.length);
-  const minIdx = (leadIdx + 1) % poolRu.length;
-
-  const leadRu = poolRu[leadIdx];
-  const leadEn = poolEn[leadIdx] || leadRu;
-  const minRu = poolRu[minIdx];
-  const minEn = poolEn[minIdx] || minRu;
-
-  const minCount = Math.floor(Math.random() * 3) + 2;
-
-  const roster = [
-    {
-      ...leadRu,
-      count: 1,
-      name: isEn ? leadEn.name : leadRu.name,
-      name_ru: leadRu.name,
-      name_en: leadEn.name,
-      role: isEn ? leadEn.role : leadRu.role,
-      role_ru: leadRu.role,
-      role_en: leadEn.role
-    },
-    {
-      ...minRu,
-      count: minCount,
-      name: isEn ? minEn.name : minRu.name,
-      name_ru: minRu.name,
-      name_en: minEn.name,
-      role: isEn ? minEn.role : minRu.role,
-      role_ru: minRu.role,
-      role_en: minEn.role
-    }
-  ];
+  const encounterChoices = poolRu.length + (chosenBiome === 'forest' ? 1 : 0);
+  const leadIdx = Math.floor(Math.random() * encounterChoices);
+  const preset = leadIdx === poolRu.length ? GOBLIN_SIEGE : null;
+  const enemies = preset
+    ? [[poolRu.indexOf(FOREST_GOBLIN), 3]]
+    : [[leadIdx, 1], [(leadIdx + 1) % poolRu.length, Math.floor(Math.random() * 3) + 2]];
+  const roster = enemies.map(([index, count]) => {
+    const monsterRu = poolRu[index];
+    const monsterEn = poolEn[index] || monsterRu;
+    return {
+      ...monsterRu,
+      count,
+      name: isEn ? monsterEn.name : monsterRu.name,
+      name_ru: monsterRu.name,
+      name_en: monsterEn.name,
+      role: isEn ? monsterEn.role : monsterRu.role,
+      role_ru: monsterRu.role,
+      role_en: monsterEn.role
+    };
+  });
 
   const analysis = calculateEncounterDifficulty(partySize, partyLevel, roster, isEn);
 
   const compIdx = Math.floor(Math.random() * TACTICAL_COMPLICATIONS.length);
-  const compRu = TACTICAL_COMPLICATIONS[compIdx];
-  const compEn = TACTICAL_COMPLICATIONS_EN[compIdx] || compRu;
+  const compRu = preset?.complication_ru ?? TACTICAL_COMPLICATIONS[compIdx];
+  const compEn = preset?.complication_en ?? (TACTICAL_COMPLICATIONS_EN[compIdx] || compRu);
 
   const tactIdx = Math.floor(Math.random() * ENEMY_TACTICS.length);
-  const tactRu = ENEMY_TACTICS[tactIdx];
-  const tactEn = ENEMY_TACTICS_EN[tactIdx] || tactRu;
+  const tactRu = preset?.tactics_ru ?? ENEMY_TACTICS[tactIdx];
+  const tactEn = preset?.tactics_en ?? (ENEMY_TACTICS_EN[tactIdx] || tactRu);
 
-  const titleRu = `Засада: ${roster.map(r => `${r.count}x ${r.name_ru}`).join(' и ')}`;
-  const titleEn = `Ambush: ${roster.map(r => `${r.count}x ${r.name_en}`).join(' and ')}`;
+  const titleRu = preset?.title_ru ?? `Засада: ${roster.map(r => `${r.count}x ${r.name_ru}`).join(' и ')}`;
+  const titleEn = preset?.title_en ?? `Ambush: ${roster.map(r => `${r.count}x ${r.name_en}`).join(' and ')}`;
 
   return {
     id: `combat_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,

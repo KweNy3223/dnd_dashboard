@@ -1,3 +1,5 @@
+export const DICE_SIDES = [4, 6, 8, 10, 12, 20, 100];
+
 export function rollDice(sides, quantity, modifier, random = Math.random) {
   const rolls = Array.from({ length: quantity }, () => Math.floor(random() * sides) + 1);
   const sum = rolls.reduce((total, roll) => total + roll, 0);

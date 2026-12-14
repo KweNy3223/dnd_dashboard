@@ -13,7 +13,7 @@ export function useWorkspaceFiles() {
     try {
       const result = await window.dashboardFiles.openScene();
       if (result?.error) setFileError(result.error);
-      return result?.text !== undefined && importScene(result.text);
+      return result?.text !== undefined && await importScene(result.text);
     } catch (error) {
       setFileError(error instanceof SceneError ? error.code : 'fileReadFailed');
       return false;

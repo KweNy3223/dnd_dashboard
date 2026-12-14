@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -121,9 +123,7 @@ export default function QuestGenerator({ onSendToNotes }) {
       rumorsList
     ].join('\n');
 
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyText(text,setCopied,isEn);
   };
 
   const handleSendQuestToNotes = () => {
@@ -153,7 +153,7 @@ export default function QuestGenerator({ onSendToNotes }) {
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Scroll size={26} color="#f2f3f5" />
+          <Scroll size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.quests.title')}
           </h2>
@@ -223,7 +223,7 @@ export default function QuestGenerator({ onSendToNotes }) {
           fontSize: '13px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontWeight: 'bold', color: investigationRoll.roll >= 10 ? '#4ade80' : '#ef4444' }}>
+            <span style={{ fontWeight: 'bold', color: investigationRoll.roll >= 10 ? 'var(--initiative-hp-text)' : '#ef4444' }}>
               🎲 {isEn ? 'd20 Inquiry / Insight' : 'd20 Анализ / Проницательность'} = {investigationRoll.roll}
             </span>
             <span style={{ color: 'var(--text-muted)' }}>— {investigationRoll.hint}</span>
@@ -239,6 +239,7 @@ export default function QuestGenerator({ onSendToNotes }) {
       )}
 
       {/* Основная сетка: Карточка заказа слева (1fr) + Записная книжка справа (320px) */}
+      <GeneratorTools kind="quests"/>
       <div className="generators-main-layout">
         
         {/* Карточка заказа */}
@@ -269,7 +270,7 @@ export default function QuestGenerator({ onSendToNotes }) {
                   onClick={toggleSaveQuest}
                   title={isSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохраненных') : (isEn ? 'Bookmark quest' : 'Сохранить квест')}
                 >
-                  <Bookmark size={17} color={isSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 <button 
                   type="button" 
@@ -286,7 +287,7 @@ export default function QuestGenerator({ onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy contract to clipboard' : 'Скопировать заказ'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button 
                   type="button" 
@@ -314,7 +315,7 @@ export default function QuestGenerator({ onSendToNotes }) {
               </div>
 
               <div style={{ backgroundColor: 'var(--bg-app)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--initiative-ac-text)', fontWeight: '600', marginBottom: '6px', fontSize: '13px' }}>
                   <MapPin size={16} /> {isEn ? 'Location & Deadline' : 'Локация и Сроки'}
                 </div>
                 <div style={{ fontWeight: '500', color: 'var(--text-title)', marginBottom: '4px', fontSize: '14px' }}>
@@ -386,7 +387,7 @@ export default function QuestGenerator({ onSendToNotes }) {
                         borderRadius: '4px',
                         alignSelf: 'flex-start',
                         backgroundColor: rumor.type === 'truth' ? 'rgba(34, 197, 94, 0.15)' : (rumor.type === 'halftruth' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(239, 68, 68, 0.15)'),
-                        color: rumor.type === 'truth' ? '#4ade80' : (rumor.type === 'halftruth' ? '#facc15' : '#f87171')
+                        color: rumor.type === 'truth' ? 'var(--initiative-hp-text)' : (rumor.type === 'halftruth' ? 'var(--accent-gold)' : 'var(--accent-red)')
                       }}>
                         {rLabel}
                       </span>
@@ -406,7 +407,7 @@ export default function QuestGenerator({ onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.quests.notepad', { count: savedQuests.length })}
               </h4>
@@ -444,7 +445,7 @@ export default function QuestGenerator({ onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentQuest?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentQuest(item)}
+                    onClick={() => setCurrentQuest(item,'open')}
                   >
                     <span className="item-icon">📜</span>
                     <div className="item-info">

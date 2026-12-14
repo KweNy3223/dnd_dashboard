@@ -1,4 +1,10 @@
 {
+  "quickDice": {
+    "title": "Quick dice roll",
+    "roll": "Roll {dice}",
+    "rollAgain": "Roll {dice}. Last result: {value}",
+    "result": "{dice} rolled {value}"
+  },
   "modules": {
     "actions": {
       "pin": "Pin",

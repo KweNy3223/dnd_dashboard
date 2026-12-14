@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -96,9 +98,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
       `💎 Находка (Сл ${currentRoom.investigationDC}): ${roomTreasure}`
     ].join('\n');
 
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    copyText(text,setCopied,isEn);
   };
 
   const handleSendRoomToNotes = () => {
@@ -128,7 +128,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Compass size={26} color="#f2f3f5" />
+          <Compass size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.dungeon.title')}
           </h2>
@@ -177,6 +177,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
       </div>
 
       {/* Основная сетка: Карточка комнаты слева (1fr) + Записная книжка справа (320px) */}
+      <GeneratorTools kind="rooms"/>
       <div className="generators-main-layout">
         
         {/* Карточка комнаты */}
@@ -192,7 +193,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                 <h3 className="npc-name">{roomTitle}</h3>
                 <div className="npc-meta-row">
                   <span className="npc-tag highlight">{roomThemeLabel}</span>
-                  <span className="npc-tag" style={{ color: '#38bdf8', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
+                  <span className="npc-tag" style={{ color: 'var(--initiative-ac-text)', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
                     {roomSize}
                   </span>
                 </div>
@@ -205,7 +206,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                   onClick={toggleSaveRoom}
                   title={isSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохраненных') : (isEn ? 'Bookmark chamber' : 'Сохранить комнату')}
                 >
-                  <Bookmark size={17} color={isSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 <button 
                   type="button" 
@@ -222,7 +223,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy chamber description' : 'Скопировать описание'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button 
                   type="button" 
@@ -248,7 +249,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
             {/* Атмосфера 3 чувств */}
             <div>
               <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--text-title)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Sparkles size={16} color="#949ba4" /> {t('generators.dungeon.senses')}
+                <Sparkles size={16} color="var(--text-muted)" /> {t('generators.dungeon.senses')}
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                 <div style={{ backgroundColor: 'var(--bg-app)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
@@ -261,7 +262,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                 </div>
 
                 <div style={{ backgroundColor: 'var(--bg-app)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--initiative-ac-text)', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
                     <Volume2 size={14} /> {isEn ? 'Sounds & Echo' : 'Звуки и Эхо'}
                   </div>
                   <div style={{ fontSize: '13px', color: 'var(--text-title)', lineHeight: '1.4' }}>
@@ -270,7 +271,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                 </div>
 
                 <div style={{ backgroundColor: 'var(--bg-app)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#4ade80', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--initiative-hp-text)', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
                     <Wind size={14} /> {isEn ? 'Scent & Air' : 'Запах и Воздух'}
                   </div>
                   <div style={{ fontSize: '13px', color: 'var(--text-title)', lineHeight: '1.4' }}>
@@ -282,7 +283,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
 
             {/* Интерактивный объект и механизм */}
             <div style={{ backgroundColor: 'rgba(56, 189, 248, 0.08)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.3)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontWeight: 'bold', fontSize: '14px', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--initiative-ac-text)', fontWeight: 'bold', fontSize: '14px', marginBottom: '6px' }}>
                 <Puzzle size={17} /> {t('generators.dungeon.feature')}
               </div>
               <p style={{ margin: 0, color: 'var(--text-title)', fontSize: '14px', lineHeight: '1.5' }}>
@@ -318,7 +319,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.dungeon.notepad', { count: savedRooms.length })}
               </h4>
@@ -356,7 +357,7 @@ export default function DungeonGenerator({ onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentRoom?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentRoom(item)}
+                    onClick={() => setCurrentRoom(item,'open')}
                   >
                     <span className="item-icon">🗝️</span>
                     <div className="item-info">

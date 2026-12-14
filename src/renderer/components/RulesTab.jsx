@@ -67,7 +67,7 @@ export default function RulesTab() {
   };
 
   return (
-    <div style={{ padding: '20px', color: 'var(--text-title)', maxWidth: '1100px', margin: '0 auto', height: 'calc(100vh - 40px)', overflowY: 'auto', boxSizing: 'border-box' }}>
+    <div className="ds-library ds-rules">
       
       {/* Шапка: Заголовок + Строка живого поиска */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '22px', flexWrap: 'wrap', gap: '14px' }}>
@@ -156,7 +156,7 @@ export default function RulesTab() {
       )}
 
       {/* ГЛАВНЫЙ КОНТЕЙНЕР (Сайдбар + Карточки) */}
-      <div style={{ display: 'flex', gap: '25px', alignItems: 'flex-start' }}>
+      <div className="ds-index">
         
         {/* ЛЕВОЕ МЕНЮ (Сайдбар) */}
         <div style={{ 
@@ -180,7 +180,7 @@ export default function RulesTab() {
 
             return (
               <button
-                key={cat.id}
+                aria-pressed={isSelected} key={cat.id}
                 onClick={() => {
                   setActiveCategory(cat.id);
                   if (isSearching) setSearchQuery('');
@@ -188,7 +188,7 @@ export default function RulesTab() {
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px',
                   backgroundColor: isSelected ? 'var(--bg-card)' : 'transparent',
-                  color: isSelected ? '#ffffff' : (matchCountInCat > 0 ? 'var(--text-title)' : 'var(--text-muted)'),
+                  color: isSelected ? 'var(--accent-primary)' : (matchCountInCat > 0 ? 'var(--text-title)' : 'var(--text-muted)'),
                   border: `1px solid ${isSelected ? 'rgba(255, 255, 255, 0.25)' : 'var(--border-color)'}`,
                   borderRadius: '8px', cursor: 'pointer', textAlign: 'left',
                   fontSize: '15px', fontWeight: isSelected || matchCountInCat > 0 ? '600' : 'normal',
@@ -197,7 +197,7 @@ export default function RulesTab() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Icon size={18} color={isSelected ? '#ffffff' : 'currentColor'} />
+                  <Icon size={18} color={isSelected ? 'var(--accent-primary)' : 'currentColor'} />
                   {categoryTitle}
                 </div>
                 {isSearching && matchCountInCat > 0 && (
@@ -206,7 +206,7 @@ export default function RulesTab() {
                     padding: '2px 7px', 
                     borderRadius: '10px', 
                     backgroundColor: 'rgba(255, 255, 255, 0.15)', 
-                    color: '#ffffff', 
+                    color: 'var(--accent-primary)',
                     fontWeight: 'bold' 
                   }}>
                     {matchCountInCat}
@@ -241,9 +241,9 @@ export default function RulesTab() {
               const CategoryIcon = rule.categoryIcon;
               return (
                 <div 
-                  key={index} 
-                  style={{ 
-                    backgroundColor: 'var(--bg-input)', borderRadius: '8px', 
+                  className="ds-entry" key={index}
+                  style={{
+                    backgroundColor: 'var(--bg-module)', borderRadius: '8px',
                     border: '1px solid var(--border-color)', padding: '20px',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
                   }}

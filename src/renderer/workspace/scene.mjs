@@ -1,3 +1,5 @@
+import {MAX_TIMER_MS} from './timer.mjs';
+import {defaultDie, validDie} from './dieStyle.mjs';
 import { DEFAULT_SHORTCUTS, validShortcut } from './shortcuts.mjs';
 
 export const LEGACY_MODULE_TYPES = {
@@ -8,6 +10,8 @@ export const LEGACY_MODULE_TYPES = {
   Эффекты: 'effects',
   Босс: 'bossTracker',
 };
+
+export const MODULE_TYPES = [...Object.values(LEGACY_MODULE_TYPES), 'counters', 'tasks'];
 
 export const MATERIAL_KEYS = {
   npcs: 'npc',
@@ -46,7 +50,7 @@ function validateModuleData(type, data) {
   if (!fields(data, {
     isPinned: value => typeof value === 'boolean',
     isMinimized: value => typeof value === 'boolean',
-    layout: value => fields(value, { x: Number.isFinite, y: Number.isFinite, width: isSize, height: isSize }),
+    layout: value => fields(value, { arranged: flag => typeof flag === 'boolean', x: Number.isFinite, y: Number.isFinite, width: isSize, height: isSize }),
   })) return false;
   switch (type) {
     case 'initiative':
@@ -60,15 +64,29 @@ function validateModuleData(type, data) {
         optional(data.latestRoll, item => item === null || (isRecord(item) && Number.isFinite(item.total) &&
           isString(item.details) && isString(item.dice) && typeof item.isCrit === 'boolean' && typeof item.isFail === 'boolean'));
     case 'notes':
-      return optional(data.text, isString);
+      return optional(data.text, isString) && optional(data.title, isString);
     case 'timer':
-      return optional(data.timer, item => isRecord(item) && Number.isSafeInteger(item.remainingMs) && item.remainingMs >= 0 &&
+      return optional(data.title,isString) &&
+        optional(data.durationMs, n => Number.isSafeInteger(n) && n > 0 && n <= MAX_TIMER_MS) &&
+        optional(data.timer, item => isRecord(item) && Number.isSafeInteger(item.remainingMs) && item.remainingMs >= 0 &&
         (item.deadline === null || (Number.isSafeInteger(item.deadline) && item.deadline >= 0)));
     case 'effects':
       return optional(data.effects, items => records(items, item => row(item, {
-        name: isString, target: isString, duration: isNumeric,
+        name: isString, target: isString, targetId: isId, duration: isNumeric,
         expiresAtRound: value => Number.isSafeInteger(value) && value >= 1,
       })));
+    case 'tasks':
+      return optional(data.title, isString) && optional(data.tasks, items => records(items, item =>
+        isRecord(item) && isId(item.id) && isString(item.text) && item.text.trim().length > 0 &&
+        typeof item.done === 'boolean' && typeof item.important === 'boolean'
+      ) && new Set(items.map(item => String(item.id))).size === items.length);
+    case 'counters':
+      if (!optional(data.title, isString)) return false;
+      return optional(data.counters, items => records(items, item =>
+        isRecord(item) && isId(item.id) && isString(item.name) &&
+        Number.isSafeInteger(item.max) && item.max >= 1 && item.max <= 9999 &&
+        Number.isSafeInteger(item.value) && item.value >= 0 && item.value <= item.max
+      ) && new Set(items.map(item => String(item.id))).size === items.length);
     case 'bossTracker':
       return optional(data.participantId, isId) && optional(data.bossData, value => fields(value, {
         name: isString, currentHp: isNumeric, maxHp: isNumeric, legResistances: isNumeric, legActions: isNumeric,
@@ -85,7 +103,7 @@ export function normalizeModules(modules, legacy = false) {
     if (!isRecord(item) || !isId(item.id) || ids.has(String(item.id))) throw new SceneError();
     const type = legacy && Object.hasOwn(LEGACY_MODULE_TYPES, item.name)
       ? LEGACY_MODULE_TYPES[item.name] : item.type;
-    if (!Object.values(LEGACY_MODULE_TYPES).includes(type) || !validateModuleData(type, item.data)) {
+    if (!MODULE_TYPES.includes(type) || !validateModuleData(type, item.data)) {
       throw new SceneError();
     }
     ids.add(String(item.id));
@@ -104,6 +122,8 @@ const isMenu = value => fields(value, {
   drinks: item => fields(item, { items: isObjectList, signature: isRecord }),
 });
 export function validMaterial(kind, item) {
+  if (item?.related!==undefined && !records(item.related, r=>isRecord(r) && Object.hasOwn(MATERIAL_KEYS,r.kind) &&
+    r.material?.related===undefined && validMaterial(r.kind,r.material))) return false;
   if (!isRecord(item) || !isId(item.id)) return false;
   const nameField = {
     npcs: 'fullName', taverns: 'name', shops: 'name', quests: 'title',
@@ -169,6 +189,12 @@ export function emptyWorkspace() {
   };
 }
 
+export function validDate(value) {
+  if (typeof value !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export function parseScene(text) {
   let value;
   try {
@@ -182,6 +208,8 @@ export function parseScene(text) {
   const defaults = emptyWorkspace();
   if (!fields(value.preferences, {
     isDarkTheme: item => typeof item === 'boolean',
+    interfaceStyle: item => ['classic','fantasy'].includes(item),
+    die: validDie,
     snapToGrid: item => typeof item === 'boolean',
   })) throw new SceneError();
   const workspace = {
@@ -191,14 +219,33 @@ export function parseScene(text) {
     activeMaterials: normalizeMaterials(value.activeMaterials ?? {}, true),
     preferences: {
       isDarkTheme: value.preferences.isDarkTheme ?? defaults.preferences.isDarkTheme,
+      ...(value.preferences.interfaceStyle ? {interfaceStyle:value.preferences.interfaceStyle} : {}),
+      ...(value.preferences.die ? {die:{muted:defaultDie.muted, ...value.preferences.die}} : {}),
       snapToGrid: value.preferences.snapToGrid ?? defaults.preferences.snapToGrid,
     },
   };
   if (value.version === 1) return workspace;
+  if(value.tools!==undefined) {
+    const tools=value.tools;
+    const byKind=(groups,check)=>isRecord(groups) && Object.entries(groups).every(([kind,list])=>
+      Object.hasOwn(MATERIAL_KEYS,kind) && records(list,x=>check(kind,x)));
+    if(!fields(tools,{
+      locks:groups=>byKind(groups,(_,x)=>isString(x)),
+      history:groups=>byKind(groups,validMaterial),
+      favorites:groups=>byKind(groups,validMaterial),
+      tables:items=>records(items,item=>isRecord(item) && isId(item.id) && isString(item.name) &&
+        records(item.rows,isString) && item.rows.length>0)
+    })) throw new SceneError();
+    workspace.tools=tools;
+  }
   const shortcuts = value.shortcuts ?? {};
   if (!isRecord(shortcuts) || Object.entries(shortcuts).some(([key, shortcut]) =>
     !Object.hasOwn(DEFAULT_SHORTCUTS, key) || !validShortcut(shortcut))) throw new SceneError();
   const bindings = { ...DEFAULT_SHORTCUTS, ...shortcuts };
+  // A workspace from before the menu shortcut may already use Alt+M.
+  if (!Object.hasOwn(shortcuts, 'addModule') && Object.values(shortcuts).includes(bindings.addModule)) {
+    bindings.addModule = null;
+  }
   const assigned = Object.values(bindings).filter(Boolean);
   if (new Set(assigned).size !== assigned.length) throw new SceneError();
   return { ...workspace, ...normalizeCampaignData(value), shortcuts: bindings };
@@ -211,19 +258,25 @@ function collection(value, check) {
 
 function normalizeCampaignData(value) {
   const named = item => row(item, { name: isString }) && Boolean(item.name?.trim());
-  const campaigns = collection(value.campaigns, named).map(campaign => ({
+  const positive = n => Number.isSafeInteger(n) && n>0;
+  const campaignValid=c=>named(c) && fields(c,{
+    day:positive, calendarName:isString,
+    heroes:items=>records(items,h=>named(h) && isString(h.details)),
+    timeline:items=>records(items,e=>isRecord(e) && isId(e.id) && positive(e.day) && isString(e.text))
+  });
+  const campaigns = collection(value.campaigns, campaignValid).map(campaign => ({
     ...campaign,
-    scenes: collection(campaign.scenes, named).map(scene => ({
+    scenes: collection(campaign.scenes, s=>named(s) && fields(s,{folder:isString,chapter:isString})).map(scene => ({
       ...scene,
       modules: normalizeModules(scene.modules),
       attachments: collection(scene.attachments, attachment => {
-        if (!isRecord(attachment) || !isId(attachment.id)) return false;
+        if (!fields(attachment,{title:isString,links:ids=>records(ids,isId),status:s=>['new','active','done','failed'].includes(s)}) || !isId(attachment.id)) return false;
         if (attachment.kind === 'notes') return isString(attachment.text);
         return Object.hasOwn(MATERIAL_KEYS, attachment.kind) && validMaterial(attachment.kind, attachment.material);
       }),
     })),
     journal: collection(campaign.journal, entry => row(entry, {
-      date: item => /^\d{4}-\d{2}-\d{2}$/.test(item),
+      date: validDate,
       summary: isString,
       events: isString,
     }) && isString(entry.date) && isString(entry.summary) && isString(entry.events)),
@@ -234,7 +287,7 @@ function normalizeCampaignData(value) {
     throw new SceneError();
   }
   const layouts = collection(value.layouts, item => named(item) && typeof item.snapToGrid === 'boolean' &&
-    records(item.slots, slot => isRecord(slot) && Object.values(LEGACY_MODULE_TYPES).includes(slot.type) &&
+    records(item.slots, slot => isRecord(slot) && MODULE_TYPES.includes(slot.type) &&
       validateModuleData(slot.type, slot.data)));
 
   return { campaigns, activeScene, layouts, standaloneModules: normalizeModules(value.standaloneModules) };

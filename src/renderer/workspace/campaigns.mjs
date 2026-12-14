@@ -44,7 +44,7 @@ export function captureLayout(modules) {
     const { x, y, width, height } = { ...DEFAULT_LAYOUTS[type], ...data.layout };
     return {
       type,
-      data: { layout: { x, y, width, height }, isPinned: Boolean(data.isPinned), isMinimized: Boolean(data.isMinimized) },
+      data: { layout: data.layout ? { x, y, width, height, ...(data.layout.arranged ? {arranged:true} : {}) } : undefined, isPinned: Boolean(data.isPinned), isMinimized: Boolean(data.isMinimized) },
     };
   });
 }
@@ -55,10 +55,10 @@ export function applyLayout(modules, slots, createModule) {
     const index = unmatched.findIndex(module => module.type === slot.type);
     if (index < 0) {
       const module = createModule(slot.type);
-      return { ...module, data: { ...module.data, ...slot.data } };
+      return { ...module, data: { ...module.data, ...slot.data, layout: slot.data.layout } };
     }
     const [module] = unmatched.splice(index, 1);
-    return { ...module, data: { ...module.data, ...slot.data } };
+    return { ...module, data: { ...module.data, ...slot.data, layout: slot.data.layout } };
   });
   return [...arranged, ...unmatched];
 }

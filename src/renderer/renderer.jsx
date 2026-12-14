@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter, Routes, Route, useNavigate } from 'react-router-dom'; // Импортируем магию роутера
+import { HashRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'; // Импортируем магию роутера
 import './styles.css';
 import './workspace/workspace.css';
 import { WorkspaceProvider, useWorkspace, useWorkspaceEntry } from './workspace/WorkspaceContext.jsx';
@@ -9,12 +9,14 @@ import { useMasterBoard } from './workspace/useMasterBoard.js';
 import { useTimerAlarm } from './workspace/useTimerAlarm.js';
 import { SECTION_ROUTES, shortcutFromEvent } from './workspace/shortcuts.mjs';
 
-import { Sparkles } from 'lucide-react';
+import { AlarmClock, Sparkles, Undo2, X } from 'lucide-react';
 import AppNavigation from './components/AppNavigation.jsx';
 import MasterBoard from './components/MasterBoard.jsx';
 import CampaignsTab from './components/CampaignsTab.jsx';
 import QuickSearch from './components/QuickSearch.jsx';
-import { activeSceneIn, MATERIAL_ROUTES } from './workspace/campaigns.mjs';
+import {activeSceneIn} from './workspace/campaigns.mjs';
+import QuickDice from './components/QuickDice.jsx';
+import { MATERIAL_ROUTES } from './workspace/campaigns.mjs';
 import SettingsTab from './components/SettingsTab.jsx';
 import PricesTab from './components/PricesTab.jsx';
 import CalculatorTab from './components/CalculatorTab.jsx';
@@ -23,9 +25,12 @@ import Sidebar from './components/Sidebar.jsx';
 import TrialsTab from './components/TrialsTab.jsx';
 import GeneratorsTab from './components/GeneratorsTab.jsx';
 import { LanguageProvider, useTranslation } from './i18n/LanguageContext.jsx';
+import './dashboard.css';
 
 function AppContent() {
   const navigate = useNavigate();
+  const trials = useLocation().pathname.startsWith('/trials');
+  const [compact,setCompact]=useState(false);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -34,8 +39,12 @@ function AppContent() {
 
   const { workspace, error, boardRevision, updateWorkspace } = useWorkspace();
   const board = useMasterBoard();
-  useTimerAlarm(board);
+  const {expired,dismissAlarm} = useTimerAlarm(board,boardRevision);
   const active = activeSceneIn(workspace);
+  const classic = workspace.preferences.interfaceStyle !== 'fantasy';
+  React.useLayoutEffect(() => {
+    window.dashboardFiles?.theme?.(workspace.preferences.isDarkTheme, classic);
+  }, [workspace.preferences.isDarkTheme, classic]);
   const [snapToGrid, setSnapToGrid] = useWorkspaceEntry('preferences', 'snapToGrid');
   const [isDarkTheme, setIsDarkTheme] = useWorkspaceEntry('preferences', 'isDarkTheme');
   const { load, save, busy, fileError, setFileError } = useWorkspaceFiles();
@@ -46,10 +55,32 @@ function AppContent() {
 
   // Всплывающее уведомление (Toast)
   const [toast, setToast] = useState(null);
+  const [request, setRequest] = useState(null);
+  function openWindow(target) {
+    setIsSidebarOpen(false);
+    setRequest(target);
+    navigate('/');
+  }
+
+  // Restore the exact previous roster and linked effects only while no later edit could be lost.
+  function discard(reason, change) {
+    const before = workspace.modules;
+    const after = change(before);
+    if (!updateWorkspace(current => current.modules === before ? {...current, modules:after} : current)) return;
+    setToast({message:t('search.'+reason),actionLabel:t('search.undo'),before,after,revision:boardRevision});
+  }
+  const stale = toast?.after && (toast.after !== workspace.modules || toast.revision !== boardRevision);
+  useEffect(() => { if (stale) setToast(null); }, [stale]);
+  function acceptToast() {
+    if (toast.after) {
+      updateWorkspace(current => current.modules === toast.after ? {...current,modules:toast.before} : current);
+    } else navigate(toast.actionPath || '/');
+    setToast(null);
+  }
 
   useEffect(() => {
     function handleShortcut(event) {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.target.closest?.('[data-capture-shortcut]')) return;
+      if (event.target.closest?.('.health-dialog') || event.defaultPrevented || event.repeat || event.isComposing || event.target.closest?.('[data-capture-shortcut]')) return;
       const binding = shortcutFromEvent(event);
       if (!binding) return;
       const action = Object.keys(workspace.shortcuts).find(key => workspace.shortcuts[key] === binding);
@@ -59,9 +90,12 @@ function AppContent() {
       event.preventDefault();
       if (action === 'search') {
         if (!isConfirmOpen) setSearchOpen(open => !open);
+      } else if (action === 'addModule') {
+        openWindow({ menu: true });
       } else if (action === 'roll') {
-        board.quickRoll();
-        navigate('/');
+        const panel = document.getElementById('quick-dice-panel');
+        panel.showPopover();
+        panel.querySelector('[data-die="20"]').click();
       } else if (action === 'timer') {
         board.quickTimer();
         navigate('/');
@@ -84,7 +118,7 @@ function AppContent() {
     if (!toast) return;
     const timer = setTimeout(() => {
       setToast(null);
-    }, 4500);
+    }, toast.after ? 10000 : 4500);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -106,7 +140,7 @@ function AppContent() {
   }
 
   function confirmClear() {
-    board.setModules([]);
+    discard('cleared', () => []);
     setIsConfirmOpen(false);
   }
 
@@ -120,22 +154,36 @@ function AppContent() {
 
   // 3. РАЗМЕТКА
   return (
-    <div className='app-container' data-theme={isDarkTheme ? 'dark' : 'light'}>
+    <div className={'app-container '+(trials?'ds-trials':'ds-shell')+(compact?' ds-compact':'')} data-style={classic?'classic':'fantasy'} data-theme={isDarkTheme ? 'dark' : 'light'}>
       
       {/* Боковая шторка навигации */}
-      <Sidebar 
+      {(trials || classic) && <Sidebar
         isOpen={isSidebarOpen} 
         onClose={() => setIsSidebarOpen(false)}
         isDarkTheme={isDarkTheme}
         onToggleTheme={() => setIsDarkTheme(!isDarkTheme)}
         onSearch={() => { setIsSidebarOpen(false); setSearchOpen(true); }}
-      />
-
-      <AppNavigation onOpenSidebar={() => setIsSidebarOpen(true)} onSearch={() => setSearchOpen(true)} />
+      />}
+      {!trials && <AppNavigation classic={classic} onMenu={()=>setIsSidebarOpen(true)} compact={compact} toggle={()=>setCompact(!compact)}
+        onTheme={()=>setIsDarkTheme(!isDarkTheme)} onSearch={()=>setSearchOpen(true)}/>}
+      <QuickDice />
+      {expired && (
+        <aside className="timer-alert">
+          <button type="button" className="alarm-open" onClick={() => {
+            dismissAlarm();
+            openWindow({id:expired.id});
+          }}>
+            <AlarmClock size={20}/>
+            <span role="status">{t('countdown.timeUp')} · {expired.data.title || t('modules.timer.title')}</span>
+          </button>
+          <button type="button" className="workspace-icon-button" aria-label={t('common.close')}
+            onClick={dismissAlarm}><X size={16}/></button>
+        </aside>
+      )}
 
       {searchOpen && (
         <QuickSearch onClose={() => setSearchOpen(false)} onSection={navigate}
-          onModule={type => { board.addModule(type); navigate('/'); }}
+          onModule={type => openWindow({type})} onWindow={(id,rowId) => openWindow({id,rowId})}
           onMaterial={(kind, material) => {
             updateWorkspace(previous => ({
               ...previous, activeMaterials: { ...previous.activeMaterials, [kind]: material },
@@ -146,7 +194,7 @@ function AppContent() {
 
         {(fileError || error) && (
           <div className="workspace-error" role="alert">
-            <span>{t('workspace.' + (fileError || error))}</span>
+            <span>{t('workspace.' + ((fileError==='fileTooLarge'?'storageTooLarge':fileError) || error))}</span>
             {fileError && <button className="sort-btn" onClick={() => setFileError(null)}>{t('common.close')}</button>}
           </div>
         )}
@@ -158,10 +206,9 @@ function AppContent() {
             {/* СТРАНИЦА 1: СТОЛ (Путь по умолчанию "/") */}
             <Route path="/" element={
               <>
-                {active && <span className="table-scene">
-                  {active.campaign.name} · {active.scene.name}
-                </span>}
+                {classic && active && <span className="table-scene">{active.campaign.name} · {active.scene.name}</span>}
                 <MasterBoard key={boardRevision} board={board} snapToGrid={snapToGrid}
+                  request={request} onHandled={() => setRequest(null)} onDiscard={discard}
                   handleClearBoardClick={handleClearBoardClick} />
               </>
             } />
@@ -199,22 +246,19 @@ function AppContent() {
         </main>
 
         {/* === ВСПЛЫВАЮЩИЙ ТОСТ СВЯЗКИ СО СТОЛОМ === */}
-        {toast && (
+        {toast && !stale && (
           <aside aria-label={t('table.notification')} className="table-toast-banner">
             <div className="table-toast-content">
-              <Sparkles size={18} color="var(--accent-gold)" />
-              <span className="table-toast-text">{toast.message}</span>
+              {toast.after ? <Undo2 size={18}/> : <Sparkles size={18} color="var(--accent-gold)" />}
+              <span role="status" className="table-toast-text">{toast.message}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <button 
                 type="button" 
                 className="table-toast-action-btn"
-                onClick={() => {
-                  navigate(toast.actionPath || '/');
-                  setToast(null);
-                }}
+                onClick={acceptToast}
               >
-                {toast.actionLabel} →
+                {toast.actionLabel}{!toast.after && ' →'}
               </button>
               <button 
                 type="button" 

@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -222,10 +224,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
   const handleCopy = () => {
     const text = noteText();
     if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    copyText(text,setCopied,isEn);
   };
 
   const displayedItems = isCatalogExpanded
@@ -237,7 +236,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Store size={26} color="#f2f3f5" />
+          <Store size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.shops.title')}
           </h2>
@@ -303,6 +302,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
       </div>
 
       {/* Основная сетка: Карточка лавки слева + Записная книжка справа */}
+      <GeneratorTools kind="shops"/>
       <div className="generators-main-layout">
         
         {currentShop && (
@@ -330,7 +330,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                 {/* Мета-теги лавки */}
                 <div className="npc-meta-row">
                   <span className="npc-tag highlight">{shopTypeName}</span>
-                  <span className="npc-tag" style={{ color: '#38bdf8', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
+                  <span className="npc-tag" style={{ color: 'var(--initiative-ac-text)', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
                     {currentShop.wealth.icon} {shopWealthName}
                   </span>
                 </div>
@@ -344,7 +344,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                   onClick={toggleSaveCurrent}
                   title={isCurrentSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохранённых') : (isEn ? 'Save shop' : 'Сохранить лавку')}
                 >
-                  <Bookmark size={17} color={isCurrentSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isCurrentSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 <button 
                   type="button" 
@@ -352,7 +352,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy description to clipboard' : 'Скопировать описание в буфер'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button type="button" className="trials-btn secondary generator-send"
                   onClick={() => onSendToNotes?.(noteText(), shopName)}>
@@ -365,7 +365,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
             <div className="npc-section-box">
               <div className="section-title-row">
                 <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Store size={15} color="#949ba4" /> {t('generators.shops.merchant')}
+                  <Store size={15} color="var(--text-muted)" /> {t('generators.shops.merchant')}
                 </span>
                 <button type="button" className="reroll-btn" onClick={() => handleRerollField('merchant')}>
                   <RotateCcw size={11} /> {t('generators.actions.anotherKeeper')}
@@ -430,7 +430,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
             <div className="npc-section-box tavern-menu-box">
               <div className="section-title-row">
                 <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ShoppingBag size={15} color="#949ba4" /> 
+                  <ShoppingBag size={15} color="var(--text-muted)" />
                   {isCatalogExpanded 
                     ? (isEn ? `Complete Shop Inventory (${allGoodsList.length} items)` : `Полный ассортимент лавки (${allGoodsList.length} позиций)`)
                     : (isEn ? `Showcase & Popular Items (${shopWealthName})` : `Ходовые товары на витрине (${shopWealthName})`)}
@@ -467,7 +467,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <span className="menu-item-name">{item.name}</span>
                           {item.isHandbook ? (
-                            <span style={{ fontSize: '10px', color: '#94a3b8', background: 'rgba(148, 163, 184, 0.1)', border: '1px solid rgba(148, 163, 184, 0.25)', borderRadius: '3px', padding: '1px 5px' }}>
+                            <span style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'rgba(148, 163, 184, 0.1)', border: '1px solid rgba(148, 163, 184, 0.25)', borderRadius: '3px', padding: '1px 5px' }}>
                               📖 {isEn ? 'Handbook' : 'Справочник цен'}
                             </span>
                           ) : (
@@ -512,8 +512,8 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
             {shopSecretLot && (
               <div className="npc-section-box" style={{ background: 'rgba(168, 85, 247, 0.04)', borderColor: 'rgba(168, 85, 247, 0.25)' }}>
                 <div className="section-title-row">
-                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#c084fc' }}>
-                    <Sparkles size={15} color="#c084fc" /> {t('generators.shops.secretLot')}
+                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--arcane)' }}>
+                    <Sparkles size={15} color="var(--arcane)" /> {t('generators.shops.secretLot')}
                   </span>
                   <button type="button" className="reroll-btn" onClick={() => handleRerollField('secretLot')}>
                     <RotateCcw size={11} /> {isEn ? 'Other Secret Lot' : 'Другой секретный лот'}
@@ -521,26 +521,26 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                 </div>
 
                 <div className="menu-highlight-card exotic" style={{ margin: 0 }}>
-                  <div className="menu-badge-label" style={{ color: '#c084fc' }}>
+                  <div className="menu-badge-label" style={{ color: 'var(--arcane)' }}>
                     🌟 {isEn ? 'Rare Relic / Questionable Contraband' : 'Редкий артефакт / Сомнительный товар'}
                   </div>
                   <div className="menu-highlight-title-row">
-                    <span className="menu-highlight-title" style={{ color: '#f3e8ff' }}>
+                    <span className="menu-highlight-title" style={{ color: 'var(--text-title)' }}>
                       {shopSecretLot.name}
                     </span>
-                    <span className="price-tag" style={{ background: 'rgba(168, 85, 247, 0.2)', borderColor: '#a855f7', color: '#f3e8ff' }}>
+                    <span className="price-tag" style={{ background: 'rgba(168, 85, 247, 0.2)', borderColor: '#a855f7', color: 'var(--text-title)' }}>
                       {shopSecretLot.price}
                     </span>
                   </div>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', marginTop: '6px', lineHeight: '1.45' }}>
                     <div>
-                      <strong style={{ color: '#d8b4fe' }}>📜 {isEn ? 'Origin / Lore: ' : 'Происхождение: '}</strong>
-                      <span style={{ color: '#f3e8ff' }}>{shopSecretLot.lore || shopSecretLot.history}</span>
+                      <strong style={{ color: 'var(--arcane)' }}>📜 {isEn ? 'Origin / Lore: ' : 'Происхождение: '}</strong>
+                      <span style={{ color: 'var(--text-title)' }}>{shopSecretLot.lore || shopSecretLot.history}</span>
                     </div>
                     <div>
-                      <strong style={{ color: '#d8b4fe' }}>✨ {isEn ? 'Quirk / Effect: ' : 'Особенность: '}</strong>
-                      <span style={{ color: '#e9d5ff' }}>{shopSecretLot.desc || shopSecretLot.quirk}</span>
+                      <strong style={{ color: 'var(--arcane)' }}>✨ {isEn ? 'Quirk / Effect: ' : 'Особенность: '}</strong>
+                      <span style={{ color: 'var(--arcane)' }}>{shopSecretLot.desc || shopSecretLot.quirk}</span>
                     </div>
                   </div>
                 </div>
@@ -551,8 +551,8 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
             {shopSecurity && (
               <div className="npc-section-box" style={{ background: 'rgba(239, 68, 68, 0.04)', borderColor: 'rgba(239, 68, 68, 0.25)' }}>
                 <div className="section-title-row">
-                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#f87171' }}>
-                    <ShieldAlert size={15} color="#f87171" /> {t('generators.shops.security')}
+                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-red)' }}>
+                    <ShieldAlert size={15} color="var(--accent-red)" /> {t('generators.shops.security')}
                   </span>
                   <button type="button" className="reroll-btn" onClick={() => handleRerollField('security')}>
                     <RotateCcw size={11} /> {isEn ? 'Other Security' : 'Другая охрана'}
@@ -569,7 +569,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                     </span>
                   </div>
 
-                  <span className="npc-tag" style={{ color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.1)', fontWeight: 700, fontSize: '12px', padding: '4px 10px' }}>
+                  <span className="npc-tag" style={{ color: 'var(--accent-red)', borderColor: 'rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.1)', fontWeight: 700, fontSize: '12px', padding: '4px 10px' }}>
                     🎯 {shopSecurity.dc}
                   </span>
                 </div>
@@ -580,8 +580,8 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
             {shopRumor && (
               <div className="npc-section-box" style={{ background: 'rgba(56, 189, 248, 0.05)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
                 <div className="section-title-row">
-                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8' }}>
-                    <MessageSquare size={15} color="#38bdf8" /> {t('generators.shops.rumor')}
+                  <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--initiative-ac-text)' }}>
+                    <MessageSquare size={15} color="var(--initiative-ac-text)" /> {t('generators.shops.rumor')}
                   </span>
                   <button type="button" className="reroll-btn" onClick={() => handleRerollField('rumor')}>
                     <RotateCcw size={11} /> {t('generators.actions.anotherRumor')}
@@ -625,7 +625,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.shops.notepad', { count: savedShops.length })}
               </h4>
@@ -661,7 +661,7 @@ export default function ShopGenerator({ onOpenInNpc, onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentShop?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentShop(item)}
+                    onClick={() => setCurrentShop(item,'open')}
                   >
                     <span className="item-icon">{item.type.icon}</span>
                     <div className="item-info">

@@ -80,6 +80,7 @@
     "clearText": "All unsaved module data will be deleted. This action cannot be undone.",
     "clearConfirm": "Yes, clear",
     "clearBoard": "Clear table",
+    "arrange": "Arrange modules",
     "addModule": "Add module",
     "moduleAdded": "Module added",
     "loadError": "Error reading the file! Make sure it is valid JSON.",
@@ -94,6 +95,8 @@
     "timer": "Timer",
     "effects": "Effects",
     "boss": "Boss",
+    "tasks": "DM tasks",
+    "counters": "Counters",
     "bossTracker": "Boss Tracker"
   },
   "settings": {

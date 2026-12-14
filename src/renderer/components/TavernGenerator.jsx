@@ -1,3 +1,5 @@
+import GeneratorTools from './GeneratorTools.jsx';
+import {copyText} from '../workspace/clipboard.js';
 import { useActiveMaterial, useWorkspaceEntry } from '../workspace/WorkspaceContext.jsx';
 import React, { useState } from 'react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -237,10 +239,7 @@ export default function TavernGenerator({ onSendToNotes }) {
   const handleCopy = () => {
     const text = noteText();
     if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+    copyText(text,setCopied,isEn);
   };
 
   const { food, drinks } = tavMenu || {};
@@ -250,7 +249,7 @@ export default function TavernGenerator({ onSendToNotes }) {
       {/* Шапка подраздела */}
       <div className="generators-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Beer size={26} color="#f2f3f5" />
+          <Beer size={26} color="var(--text-title)" />
           <h2 style={{ margin: 0, fontSize: '22px', color: 'var(--text-title)' }}>
             {t('generators.taverns.title')}
           </h2>
@@ -316,6 +315,7 @@ export default function TavernGenerator({ onSendToNotes }) {
       </div>
 
       {/* Основная сетка: Карточка таверны слева + Записная книжка справа */}
+      <GeneratorTools kind="taverns"/>
       <div className="generators-main-layout">
         {currentTavern && (
           <div className="npc-card tavern-card">
@@ -338,7 +338,7 @@ export default function TavernGenerator({ onSendToNotes }) {
                 </div>
                 <div className="npc-meta-row">
                   <span className="npc-tag highlight">{tavConceptName}</span>
-                  <span className="npc-tag" style={{ color: '#38bdf8', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
+                  <span className="npc-tag" style={{ color: 'var(--initiative-ac-text)', borderColor: 'rgba(56, 189, 248, 0.3)' }}>
                     {currentTavern.region.icon} {tavRegionName}
                   </span>
                 </div>
@@ -351,7 +351,7 @@ export default function TavernGenerator({ onSendToNotes }) {
                   onClick={toggleSaveCurrent}
                   title={isCurrentSaved ? (isEn ? 'Remove from saved' : 'Удалить из сохранённых') : (isEn ? 'Save tavern' : 'Сохранить таверну')}
                 >
-                  <Bookmark size={17} color={isCurrentSaved ? '#f2f3f5' : 'currentColor'} />
+                  <Bookmark size={17} color={isCurrentSaved ? 'var(--text-title)' : 'currentColor'} />
                 </button>
                 <button 
                   type="button" 
@@ -359,7 +359,7 @@ export default function TavernGenerator({ onSendToNotes }) {
                   onClick={handleCopy}
                   title={isEn ? 'Copy description to clipboard' : 'Скопировать описание в буфер'}
                 >
-                  {copied ? <Check size={17} color="#22c55e" /> : <Copy size={17} />}
+                  {copied ? <Check size={17} color="var(--initiative-hp-text)" /> : <Copy size={17} />}
                 </button>
                 <button type="button" className="trials-btn secondary generator-send"
                   onClick={() => onSendToNotes?.(noteText(), tavName)}>
@@ -372,7 +372,7 @@ export default function TavernGenerator({ onSendToNotes }) {
             <div className="npc-section-box">
               <div className="section-title-row">
                 <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User size={15} color="#949ba4" /> {t('generators.taverns.keeper')}
+                  <User size={15} color="var(--text-muted)" /> {t('generators.taverns.keeper')}
                 </span>
                 <button type="button" className="reroll-btn" onClick={() => handleRerollField('keeper')}>
                   <RotateCcw size={11} /> {t('generators.actions.anotherKeeper')}
@@ -422,7 +422,7 @@ export default function TavernGenerator({ onSendToNotes }) {
             <div className="npc-section-box tavern-menu-box" style={{ background: 'rgba(234, 179, 8, 0.03)', borderColor: 'rgba(234, 179, 8, 0.25)' }}>
               <div className="section-title-row">
                 <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Utensils size={15} color="#949ba4" /> {t('generators.taverns.menuTitle', { region: tavRegionName })}
+                  <Utensils size={15} color="var(--text-muted)" /> {t('generators.taverns.menuTitle', { region: tavRegionName })}
                 </span>
                 <button type="button" className="reroll-btn" onClick={() => handleRerollField('menu')}>
                   <RotateCcw size={11} /> {t('generators.actions.anotherMenu')}
@@ -462,18 +462,18 @@ export default function TavernGenerator({ onSendToNotes }) {
                   {/* 1.2 Экзотический деликатес региона */}
                   {food?.exotic && (
                     <div className="menu-highlight-card exotic">
-                      <div className="menu-badge-label" style={{ color: '#c084fc' }}>
+                      <div className="menu-badge-label" style={{ color: 'var(--arcane)' }}>
                         🌟 {t('generators.taverns.exoticDish')}
                       </div>
                       <div className="menu-highlight-title-row">
-                        <span className="menu-highlight-title" style={{ color: '#f3e8ff' }}>
+                        <span className="menu-highlight-title" style={{ color: 'var(--text-title)' }}>
                           {food.exotic.name}
                         </span>
-                        <span className="price-tag" style={{ background: 'rgba(168, 85, 247, 0.2)', borderColor: '#a855f7', color: '#f3e8ff' }}>
+                        <span className="price-tag" style={{ background: 'rgba(168, 85, 247, 0.2)', borderColor: '#a855f7', color: 'var(--text-title)' }}>
                           {food.exotic.price}
                         </span>
                       </div>
-                      <div className="menu-highlight-desc" style={{ color: '#e9d5ff' }}>
+                      <div className="menu-highlight-desc" style={{ color: 'var(--arcane)' }}>
                         {food.exotic.desc}
                       </div>
                       {renderConCheck(food.exotic.conCheck, 'food_exotic')}
@@ -502,22 +502,22 @@ export default function TavernGenerator({ onSendToNotes }) {
                 {/* КОЛОНКА 2: ПОГРЕБ И ВЫПИВКА */}
                 <div className="tavern-menu-col">
                   <div className="menu-col-header">
-                    <span className="menu-col-title" style={{ color: '#38bdf8' }}>
+                    <span className="menu-col-title" style={{ color: 'var(--initiative-ac-text)' }}>
                       <Beer size={14} /> {t('generators.taverns.drinksCol')}
                     </span>
                   </div>
 
                   {/* 2.1 Фирменная выпивка таверны */}
                   {drinks?.signature && (
-                    <div className="menu-highlight-card" style={{ borderLeftColor: '#38bdf8', background: 'rgba(56, 189, 248, 0.07)', borderColor: 'rgba(56, 189, 248, 0.35)' }}>
-                      <div className="menu-badge-label" style={{ color: '#38bdf8' }}>
+                    <div className="menu-highlight-card" style={{ borderLeftColor: 'var(--initiative-ac-text)', background: 'rgba(56, 189, 248, 0.07)', borderColor: 'rgba(56, 189, 248, 0.35)' }}>
+                      <div className="menu-badge-label" style={{ color: 'var(--initiative-ac-text)' }}>
                         ⭐ {t('generators.taverns.signatureDrink')}
                       </div>
                       <div className="menu-highlight-title-row">
                         <span className="menu-highlight-title">
                           {drinks.signature.name}
                         </span>
-                        <span className="price-tag" style={{ background: 'rgba(56, 189, 248, 0.2)', borderColor: '#38bdf8', color: '#e0f2fe' }}>
+                        <span className="price-tag" style={{ background: 'rgba(56, 189, 248, 0.2)', borderColor: 'var(--initiative-ac-text)', color: 'var(--text-title)' }}>
                           {drinks.signature.price}
                         </span>
                       </div>
@@ -531,14 +531,14 @@ export default function TavernGenerator({ onSendToNotes }) {
                   {/* 2.2 Редкое / Особое пойло */}
                   {drinks?.special && (
                     <div className="menu-highlight-card special">
-                      <div className="menu-badge-label" style={{ color: '#f87171' }}>
+                      <div className="menu-badge-label" style={{ color: 'var(--accent-red)' }}>
                         🍷 {t('generators.taverns.specialDrink')}
                       </div>
                       <div className="menu-highlight-title-row">
-                        <span className="menu-highlight-title" style={{ color: '#fee2e2' }}>
+                        <span className="menu-highlight-title" style={{ color: 'var(--text-title)' }}>
                           {drinks.special.name}
                         </span>
-                        <span className="price-tag" style={{ background: 'rgba(239, 68, 68, 0.2)', borderColor: '#ef4444', color: '#fee2e2' }}>
+                        <span className="price-tag" style={{ background: 'rgba(239, 68, 68, 0.2)', borderColor: '#ef4444', color: 'var(--text-title)' }}>
                           {drinks.special.price}
                         </span>
                       </div>
@@ -558,7 +558,7 @@ export default function TavernGenerator({ onSendToNotes }) {
                       <div key={i} className="menu-item-card">
                         <div className="menu-item-top">
                           <span className="menu-item-name">{drink.name}</span>
-                          <span style={{ fontWeight: 700, color: '#38bdf8', fontSize: '12px' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--initiative-ac-text)', fontSize: '12px' }}>
                             {drink.price}
                           </span>
                         </div>
@@ -574,8 +574,8 @@ export default function TavernGenerator({ onSendToNotes }) {
             {/* Блок 4: ОТДЕЛЬНЫЙ НОЧЛЕГ И ПОСТОЙ */}
             <div className="npc-section-box" style={{ background: 'rgba(56, 189, 248, 0.04)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
               <div className="section-title-row">
-                <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8' }}>
-                  <Bed size={15} color="#38bdf8" /> {t('generators.taverns.lodging')}
+                <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--initiative-ac-text)' }}>
+                  <Bed size={15} color="var(--initiative-ac-text)" /> {t('generators.taverns.lodging')}
                 </span>
               </div>
 
@@ -611,8 +611,8 @@ export default function TavernGenerator({ onSendToNotes }) {
             {/* Блок 6: Слух у стойки (сюжетная зацепка) */}
             <div className="npc-section-box" style={{ background: 'rgba(56, 189, 248, 0.05)', borderColor: 'rgba(56, 189, 248, 0.25)' }}>
               <div className="section-title-row">
-                <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#38bdf8' }}>
-                  <MessageSquare size={15} color="#38bdf8" /> {t('generators.taverns.rumor')}
+                <span className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--initiative-ac-text)' }}>
+                  <MessageSquare size={15} color="var(--initiative-ac-text)" /> {t('generators.taverns.rumor')}
                 </span>
                 <button type="button" className="reroll-btn" onClick={() => handleRerollField('rumor')}>
                   <RotateCcw size={11} /> {t('generators.actions.anotherRumor')}
@@ -666,7 +666,7 @@ export default function TavernGenerator({ onSendToNotes }) {
         <div className="saved-npcs-sidebar">
           <div className="saved-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Bookmark size={16} color="#949ba4" />
+              <Bookmark size={16} color="var(--text-muted)" />
               <h4 style={{ margin: 0, fontSize: '14px', color: 'var(--text-title)' }}>
                 {t('generators.taverns.notepad', { count: savedTaverns.length })}
               </h4>
@@ -702,7 +702,7 @@ export default function TavernGenerator({ onSendToNotes }) {
                   <div 
                     key={item.id} 
                     className={`saved-npc-item ${currentTavern?.id === item.id ? 'active' : ''}`}
-                    onClick={() => setCurrentTavern(item)}
+                    onClick={() => setCurrentTavern(item,'open')}
                   >
                     <span className="item-icon">{item.concept.icon}</span>
                     <div className="item-info">
